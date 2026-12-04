@@ -1,5 +1,5 @@
 """Run as dotdeploy. Only static files are taken from the website checkout."""
-import hashlib, json, os, re, shutil, subprocess, tempfile, urllib.request
+import base64, hashlib, json, os, re, shutil, subprocess, tempfile, urllib.request
 from pathlib import Path
 
 ROOT = Path('/srv/dotdir')
@@ -28,6 +28,23 @@ def write(path,data):
     tmp.write_bytes(data)
     tmp.replace(path)
 
+def publish_feed(dest, tag, raw):
+    if len(raw) > 65536:
+        raise ValueError('Oversized update manifest')
+    envelope = json.loads(raw)
+    with tempfile.TemporaryDirectory() as tmp:
+        data, sig = Path(tmp)/'data', Path(tmp)/'sig'
+        data.write_bytes(envelope['payload'].encode())
+        sig.write_bytes(base64.b64decode(envelope['signature'], validate=True))
+        subprocess.run(['openssl','pkeyutl','-verify','-rawin','-pubin','-inkey',
+                        Path(__file__).with_name('update-public.pem'),'-in',data,'-sigfile',sig],check=True)
+    expected = {n:dict(size=(dest/n).stat().st_size,sha256=digest(dest/n)) for n in FILES}
+    if json.loads(envelope['payload']) != dict(product='dev.dotdir.native',channel='stable',version=tag[1:],packages=expected):
+        raise ValueError('Signed feed does not match mirrored release')
+    feed = dest.parent/'updates/stable.json'
+    feed.parent.mkdir(exist_ok=True)
+    write(feed,raw)
+
 def publish():
     cache = ROOT/'checkout.git'
     if not cache.exists():
@@ -54,6 +71,10 @@ def publish():
             verify(stage,assets)
             stage.rename(dest)
     sums = verify(dest,assets)
+    if 'stable.json' in assets:
+        url = f'https://github.com/dotdirfm/dotdir2/releases/download/{tag}/stable.json'
+        with urllib.request.urlopen(url,timeout=30) as response:
+            publish_feed(dest,tag,response.read(65537))
     write(dest/'SHA256SUMS',sums.encode())
     links = ''.join(f'<li><a href="{tag}/{n}">{n}</a></li>' for n in [*FILES,'SHA256SUMS'])
     write(ROOT/'downloads/index.html',f'<!doctype html><title>.dir downloads</title><h1>.dir {tag}</h1><ul>{links}</ul>'.encode())
