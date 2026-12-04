@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+      - run: python3 -m pip install markdown-it-py==3.0.0
       - run: python3 -m unittest discover -s ops
       - run: cargo test --locked --manifest-path registry/Cargo.toml
   verify-deployment:
@@ -29,6 +30,8 @@ jobs:
               curl -fsS https://dotdir.dev/ | grep -q downloads.dotdir.dev
               curl -fsS https://downloads.dotdir.dev/ | grep -q SHA256SUMS
               curl -fsS https://extensions.dotdir.dev/api/-/search | grep -q midnight
+              curl -fsS https://dotdir.dev/docs/ -o /tmp/manual && grep -q 'id="keyboard"' /tmp/manual
+              curl -fsS https://dotdir.dev/features/git/ -o /dev/null
               exit 0
             fi
             sleep 10

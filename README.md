@@ -2,7 +2,7 @@
 
 The website and release mirror for [DotDir](https://github.com/dotdirfm/dotdir2).
 
-Edit public/index.html and run `python3 -m unittest discover -s ops` with Python 3.11 or newer. Merge to main to publish. Revert the commit to roll back.
+Edit public/index.html and install `markdown-it-py==3.0.0` in your Python environment. Run `python3 -m unittest discover -s ops` with Python 3.11 or newer. Merge to main to publish. Revert the commit to roll back.
 
 Every three minutes the Ubuntu server reads static files from main and checks the latest stable GitHub release. It verifies all three SHA-256 digests before publishing versioned packages. Previously published versions stay available. Treat published tags as immutable. Monitor free disk space.
 
@@ -13,6 +13,14 @@ Actions tests pull requests and verifies the live revision after merge. Publicat
 Caddy serves /srv/dotdir/site and /srv/dotdir/downloads on their respective domains. The dotdeploy account owns the working directory. Install ops/publish.py as /usr/local/lib/dotdir-publish.py and both systemd units under /etc/systemd/system. Run systemctl daemon-reload and systemctl enable --now dotdir-publish.timer. Repeat installation when changing server code. The server never executes scripts from the fetched branch.
 
 Run systemctl start dotdir-publish for immediate publication. Inspect journalctl -u dotdir-publish on failure. Check https://dotdir.dev/revision.txt against main.
+
+## Documentation
+
+Edit [the manual](https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md) in the application repository. Add a walkthrough under `docs/features/<slug>.md` with a lowercase hyphenated filename, one H1 and a short introductory paragraph. Link between Markdown files using relative paths. The renderer discovers feature pages, builds the index and sitemap, and links other repository files to the matching Git revision.
+
+The server checks application main every three minutes, independently of releases and Actions. Pages show their source revision because main can lead the latest release. Compare /docs/revision.txt with the application commit. A failed fetch or render leaves the last rendered guide available.
+
+On Ubuntu install git and python3-markdown-it. Install ops/manual.py under /usr/local/lib and ops/dotdir-manual.{service,timer} under /etc/systemd/system. After publishing the homepage, run systemctl daemon-reload and systemctl enable --now dotdir-manual.timer. Use systemctl start dotdir-manual for an immediate check. Inspect journalctl -u dotdir-manual if the revision falls behind.
 
 ## Extension registry
 

@@ -22,6 +22,8 @@ def render(template, tag):
     return template.replace('<!--downloads-->',links).replace('<!--version-->',tag)
 
 def write(path,data):
+    if path.exists() and path.read_bytes() == data:
+        return
     tmp = path.with_suffix('.tmp')
     tmp.write_bytes(data)
     tmp.replace(path)
@@ -56,7 +58,7 @@ def publish():
     links = ''.join(f'<li><a href="{tag}/{n}">{n}</a></li>' for n in [*FILES,'SHA256SUMS'])
     write(ROOT/'downloads/index.html',f'<!doctype html><title>.dir downloads</title><h1>.dir {tag}</h1><ul>{links}</ul>'.encode())
     for name in ('gears.jpg','section.jpg','favicon.ico','favicon-96.png','apple-touch-icon.png',
-                 'robots.txt','sitemap.xml','share.jpg'):
+                 'robots.txt','share.jpg'):
         write(ROOT/'site'/name,git('show',rev+':public/'+name))
     write(ROOT/'site/dotdir.png',image)
     write(ROOT/'site/index.html',html.encode())

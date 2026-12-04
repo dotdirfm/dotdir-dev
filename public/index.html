@@ -94,12 +94,14 @@ h1{font-size:clamp(78px,18vw,108px);margin-bottom:48px}
 dl{margin:0}
 footer small{margin:0}
 }
+@media(max-width:470px){nav .home{width:100%}}
 @media(max-width:390px){nav{gap:10px}.home{gap:5px}.home:before{width:8px;height:8px}}
 </style>
 </head>
 <body><div class="sheet"><div class="wrap">
 <nav aria-label="Main"><a class="home" href="/">DotDir</a>
-<a href="https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md">Manual</a>
+<a href="/docs/">Manual</a>
+<a href="/features/">Features</a>
 <a href="https://extensions.dotdir.dev/">Extensions</a>
 <a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
 <main>
@@ -117,11 +119,13 @@ footer small{margin:0}
 <figcaption>Shown with <a href="https://extensions.dotdir.dev/extension/dotdirfm/midnight">DotDir Midnight</a> and <a href="https://github.com/material-extensions/vscode-material-icon-theme">Material Icon Theme</a> by Philipp Kief.</figcaption>
 </figure>
 <section class="notes" aria-label="Working in DotDir"><dl>
-<dt>F3 to view, F4 to edit</dt><dd>If you grew up with FAR or Total Commander, your fingers already know their way around. Press F1 to find any command.</dd>
-<dt>Follow a symbol across files</dt><dd>Open references in the opposite panel and step through them without losing your place. TypeScript comes bundled. Install more language tools from Open VSX.</dd>
-<dt>Put a bucket beside a directory</dt><dd>Copy between local files, S3, FTP, WebDAV and SMB. Collect files from different directories in a temporary panel and edit the originals in place.</dd>
+<dt>F3 to view, F4 to edit</dt><dd>If you grew up with FAR or Total Commander, your fingers already know their way around. Press F1 to find any command. <a href="/docs/#keyboard">Keyboard shortcuts</a></dd>
+<dt>Follow a symbol across files</dt><dd>Open references in the opposite panel and step through them without losing your place. TypeScript comes bundled. Install more language tools from Open VSX. <a href="/features/vscode-extensions/">VS Code extensions</a></dd>
+<dt>Put a bucket beside a directory</dt><dd>Copy between local files, S3, FTP, WebDAV and SMB. <a href="/features/s3/">Working with S3</a></dd>
+<dt>Stage just one change</dt><dd>Review a diff in the opposite panel and pick the hunks for your next commit. <a href="/features/git/">Git in DotDir</a></dd>
+<dt>Keep a working list</dt><dd>Collect files from different directories and edit the originals in place. <a href="/features/temporary-panels/">Temporary panels</a></dd>
 </dl></section>
 </main>
-<footer><a href="https://github.com/dotdirfm/dotdir2/issues">Report an issue</a><a href="https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md#keyboard">Keyboard shortcuts</a>
+<footer><a href="https://github.com/dotdirfm/dotdir2/issues">Report an issue</a><a href="/docs/#keyboard">Keyboard shortcuts</a>
 <small>Drawings by Joshua Rose, <a href="https://www.gutenberg.org/ebooks/23319"><i>Mechanical Drawing Self-Taught</i></a></small></footer>
 </div></div></body></html>
