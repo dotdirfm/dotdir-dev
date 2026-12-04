@@ -1,17 +1,98 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123c64">
 <title>.dir — A two-panel file manager for developers</title>
-<meta name="description" content="Browse files, edit code and work with Git side by side. Native on macOS, Windows and Linux.">
+<meta name="description" content="Browse files, edit code and work with Git side by side. A native file manager for macOS, Windows and Linux, written in Rust.">
 <style>
-*{box-sizing:border-box}body{margin:auto;max-width:1140px;padding:0 5%;background:#10141c;color:#edf0f5;font:17px/1.6 system-ui}nav,footer,section{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:26px 0}strong{margin-right:auto;font:700 30px monospace}b,small,a:hover{color:#ffb454}a{color:inherit;text-underline-offset:5px}h1{font-size:clamp(42px,7vw,82px);line-height:1.04;letter-spacing:-.055em;margin:40px 0 20px}p,footer,figcaption{color:#b1bdcc}header p{max-width:630px;font-size:21px}section a{background:#ffb454;color:#141923!important;padding:10px 18px;border-radius:7px;text-decoration:none;font-weight:650}section a:hover{background:#ffd28e}figure{margin:36px 0}img{width:100%;border-radius:12px;box-shadow:0 12px 48px #0006}figcaption{font-size:13px}article{flex:1 1 240px;align-self:start}footer{border-top:1px solid #39414e;font-size:14px}
+:root{--paper:#fff9e9;--ink:#123c64;--line:#a7d3ed69;--gold:#ffbc48;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:18px/1.5 system-ui,sans-serif}
+.sheet{isolation:isolate;background-color:var(--ink);background-image:linear-gradient(#bce4ff0c 1px,transparent 1px),linear-gradient(90deg,#bce4ff0c 1px,transparent 1px),linear-gradient(#bce4ff10 1px,transparent 1px),linear-gradient(90deg,#bce4ff10 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+.wrap{width:min(1120px,90%);margin:auto}
+a{color:inherit;text-underline-offset:.22em}
+a:hover{color:var(--gold)}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+nav,footer,.caption,.links{display:flex;align-items:center;gap:1.6em;flex-wrap:wrap}
+nav,footer,.caption,.links,.label,dt{font:14px/1.5 var(--mono)}
+nav{padding:22px 0;border-bottom:1px solid var(--line)}
+nav a{text-decoration:none}
+.home{margin-right:auto;font-weight:bold;display:flex;align-items:center;gap:10px}
+.home:before{content:'';width:13px;height:13px;background:var(--gold);border-radius:50%}
+header,.notes{position:relative}
+header{padding:48px 0 46px}
+header:before,.notes:before{content:'';position:absolute;z-index:0;pointer-events:none;filter:invert(1) contrast(1.2);mix-blend-mode:screen}
+header:before{inset:18px 0 14px 55%;background:url(gears.jpg) center/contain no-repeat;opacity:.78}
+header>*,.notes>*{position:relative}
+h1{font:700 clamp(104px,13vw,174px)/.93 var(--mono);letter-spacing:-.095em;margin:0 0 22px -.08em}
+h1 span{display:inline-block;width:.21em;height:.21em;border-radius:50%;background:var(--gold);margin:0 .025em 0 .09em;color:transparent;overflow:hidden;vertical-align:baseline}
+.lead{font:clamp(23px,2.35vw,33px)/1.2 Georgia,serif;margin:0 0 16px;max-width:53%}
+.intro{max-width:min(49%,490px);margin:0;color:#e0eef8}
+.label,.caption{font-size:12px;letter-spacing:.09em;text-transform:uppercase}
+.label{margin:30px 0 10px}
+.downloads{display:flex;flex-wrap:wrap;gap:7px}
+.downloads a{background:var(--gold);color:#142c43;padding:10px 13px;font:600 13px/1.4 var(--mono);text-decoration:none;border-radius:2px}
+.downloads a:hover{background:var(--paper)}
+.links{margin-top:14px;font-size:13px;color:#d7e7f5}
+figure{margin:0}
+.caption{justify-content:space-between;border-block:1px solid var(--line);padding:9px 0;margin-bottom:20px}
+figure img{display:block;width:100%;height:auto;box-shadow:0 12px 32px #00193355}
+figcaption{margin-top:10px;color:#caddec;font-size:13px}
+.notes{padding:64px 0}
+.notes:before{inset:45px 58% 45px 0;background:url(section.jpg) center/contain no-repeat;opacity:.55}
+dl{margin:0 0 0 49%}
+dt{color:var(--gold);font-weight:bold;font-size:16px}
+dd{margin:5px 0 24px}
+dd:last-child{margin-bottom:0}
+footer{border-top:1px solid var(--line);padding:22px 0 36px;font-size:13px}
+footer small{margin-left:auto;color:#c8ddec}
+@media(max-width:1050px){.downloads{max-width:52%}.downloads a{font-size:12px;padding:9px}}
+@media(max-width:740px){
+nav{gap:14px;font-size:12px;padding:16px 0}
+header{padding:36px 0 30px}
+header:before{inset:13px 0 auto auto;width:43%;height:140px;opacity:.68}
+h1{font-size:clamp(78px,18vw,108px);margin-bottom:48px}
+.lead,.intro,.downloads{max-width:none}
+.intro,dd{font-size:16px}
+.downloads{display:grid}
+.downloads a{font-size:14px;padding:11px 14px}
+.downloads a:after{content:'↓';float:right}
+.caption{gap:4px;font-size:10px}
+.notes{padding:36px 0 210px}
+.notes:before{inset:auto 0 26px;height:160px}
+dl{margin:0}
+footer small{margin:0}
+}
+@media(max-width:390px){nav{gap:10px}.home{gap:5px}.home:before{width:8px;height:8px}}
 </style>
-<nav><strong><b>.</b>dir</strong><a href="https://extensions.dotdir.dev/">Extensions</a><a href="https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md">Guide</a><a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
-<header><h1>Two panels.<br>One place to <b>code.</b></h1>
-<p>A native file manager for developers. Browse a project on the left, edit on the right, and keep Git and a terminal within reach.</p>
-<section><!--downloads--></section>
-<small><!--version--> · <a href="https://downloads.dotdir.dev/">Checksums and downloads</a> · <a href="https://github.com/dotdirfm/dotdir2/releases/latest">Release notes</a></small></header>
-<figure><img src="/dotdir.png" alt="DotDir browsing its Rust source alongside the editor"><figcaption>Shown with <a href="https://github.com/material-extensions/vscode-material-icon-theme">Material Icon Theme</a> by Philipp Kief.</figcaption></figure>
-<section><article><h2>Follow a symbol</h2><p>Jump to a definition or list references in the opposite panel. TypeScript support comes bundled.</p></article>
-<article><h2>Work across machines</h2><p>Put a local directory beside S3, FTP, WebDAV or SMB. Copy and move files with familiar shortcuts.</p></article>
-<article><h2>Review and commit</h2><p>Stage individual hunks, write a commit and run your tests in the integrated terminal.</p></article></section>
-<footer>Built with Rust and GPUI <a href="https://github.com/dotdirfm/dotdir2#build-from-source">Build from source</a></footer></html>
+</head>
+<body><div class="sheet"><div class="wrap">
+<nav aria-label="Main"><a class="home" href="/">DotDir</a>
+<a href="https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md">Manual</a>
+<a href="https://extensions.dotdir.dev/">Extensions</a>
+<a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
+<main>
+<header>
+<h1 aria-label=".dir"><span>.</span>dir</h1>
+<p class="lead">A two-panel file manager for developers.</p>
+<p class="intro">Keep your files on the left and your editor on the right. Jump to a definition, stage a hunk or open a shell without leaving the directory.</p>
+<p class="label">Download <!--version--></p>
+<div class="downloads"><!--downloads--></div>
+<div class="links"><a href="https://downloads.dotdir.dev/">Checksums</a><a href="https://github.com/dotdirfm/dotdir2/releases/latest">Release notes</a><a href="https://github.com/dotdirfm/dotdir2#build-from-source">Build from source</a></div>
+</header>
+<figure>
+<div class="caption"><span>Fig. 1 &nbsp; DotDir browsing its own source</span><span>Rust / GPUI</span></div>
+<a href="dotdir.png"><img src="dotdir.png" width="2400" height="1602" alt="File list and Rust editor side by side. Open the full-size screenshot."></a>
+<figcaption>Shown with <a href="https://github.com/material-extensions/vscode-material-icon-theme">Material Icon Theme</a> by Philipp Kief.</figcaption>
+</figure>
+<section class="notes" aria-label="Working in DotDir"><dl>
+<dt>F3 to view, F4 to edit</dt><dd>If you grew up with FAR or Total Commander, your fingers already know their way around. Press F1 to find any command.</dd>
+<dt>Follow a symbol across files</dt><dd>Open references in the opposite panel and step through them without losing your place. TypeScript comes bundled. Install more language tools from Open VSX.</dd>
+<dt>Put a bucket beside a directory</dt><dd>Copy between local files, S3, FTP, WebDAV and SMB. Collect files from different directories in a temporary panel and edit the originals in place.</dd>
+</dl></section>
+</main>
+<footer><a href="https://github.com/dotdirfm/dotdir2/issues">Report an issue</a><a href="https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md#keyboard">Keyboard shortcuts</a>
+<small>Drawings by Joshua Rose, <a href="https://www.gutenberg.org/ebooks/23319"><i>Mechanical Drawing Self-Taught</i></a></small></footer>
+</div></div></body></html>

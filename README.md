@@ -4,7 +4,7 @@ The website and release mirror for [DotDir](https://github.com/dotdirfm/dotdir2)
 
 Edit public/index.html and run `python3 -m unittest discover -s ops` with Python 3.11 or newer. Merge to main to publish. Revert the commit to roll back.
 
-Every three minutes the Ubuntu server reads two static files from main and checks the latest stable GitHub release. It verifies all three SHA-256 digests before publishing versioned packages. Previously published versions stay available. Treat published tags as immutable. Monitor free disk space.
+Every three minutes the Ubuntu server reads static files from main and checks the latest stable GitHub release. It verifies all three SHA-256 digests before publishing versioned packages. Previously published versions stay available. Treat published tags as immutable. Monitor free disk space.
 
 Actions tests pull requests and verifies the live revision after merge. Publication runs independently, even when Actions is unavailable. Tests do not gate direct pushes. No SSH credentials are stored in GitHub.
 
@@ -40,3 +40,5 @@ sqlite3 registry.sqlite 'pragma integrity_check'
 ```
 
 Stop the registry and pause imports before restoring. Preserve the old database together with any WAL and SHM files separately. Restore registry.sqlite under /var/lib/dotdir and packages under /srv/dotdir with dotdeploy ownership. Validate Caddy configuration before reloading. Restart the service and verify search and a package checksum.
+
+The gear and section drawings come from Joshua Rose’s *Mechanical Drawing Self-Taught*, digitized by [Project Gutenberg](https://www.gutenberg.org/ebooks/23319) (drawing-0213-1.jpg and drawing-0347-1.jpg). CSS reverses the ink and blends the lines into the grid.
