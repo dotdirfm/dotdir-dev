@@ -18,6 +18,7 @@ def write(path, data):
 SITE = "https://dotdir.dev"
 APP = "https://github.com/dotdirfm/dotdir2"
 GUIDE = "docs/guide.md"
+SCREENSHOT = re.compile(r"docs/features/images/[a-z0-9-]+\.png")
 STYLE = """
 .manual{padding:36px 0 64px;display:grid;grid-template-columns:minmax(180px,245px) minmax(0,1fr);gap:5vw;align-items:start}
 .manual aside{position:sticky;top:20px;max-height:calc(100vh - 44px);overflow:auto;padding:0 12px 18px 0;font:14px/1.6 var(--mono)}
@@ -37,7 +38,7 @@ STYLE = """
 .manual table{border-collapse:collapse;width:100%;font-size:.92em}
 .manual td,.manual th{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
 .manual th{background:#092a47}
-.manual img{max-width:100%}
+.manual img{display:block;max-width:100%;height:auto;margin:22px auto;border:1px solid var(--line);box-shadow:0 8px 24px #00193344}
 .manual .source{font:13px/1.6 var(--mono);color:#c5dfef}
 .manual li+li{margin-top:.45em}
 @media(max-width:740px){.manual{display:block;padding-top:18px;font-size:16px}.manual aside{position:static;max-height:none}.manual td,.manual th{padding:6px}}
@@ -51,6 +52,8 @@ def rewrite(link, source, routes, rev, image=False):
     if not u.path or u.path.startswith("/"):
         return link
     path = posixpath.normpath(posixpath.join(posixpath.dirname(source), u.path))
+    if SCREENSHOT.fullmatch(path):
+        return "/features/images/" + Path(path).name
     target = routes.get(path)
     if not target:
         target = (
@@ -201,7 +204,16 @@ def sync(root=ROOT, repo=APP + ".git"):
         p for p in files if re.fullmatch(r"docs/features/[a-z0-9-]+\.md", p)
     ]
     sources = {p: git("show", rev + ":" + p) for p in paths}
-    output = build((site / "index.html").read_text(), sources, rev)
+    images = {}
+    for source in files:
+        if SCREENSHOT.fullmatch(source):
+            data = subprocess.check_output(
+                ["git", "-C", cache, "show", rev + ":" + source]
+            )
+            if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise ValueError("Invalid screenshot " + source)
+            images["features/images/" + Path(source).name] = data
+    output = images | build((site / "index.html").read_text(), sources, rev)
     for name, data in output.items():
         path = site / name
         path.parent.mkdir(parents=True, exist_ok=True)

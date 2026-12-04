@@ -16,7 +16,7 @@ Run systemctl start dotdir-publish for immediate publication. Inspect journalctl
 
 ## Documentation
 
-Edit [the manual](https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md) in the application repository. Add a walkthrough under `docs/features/<slug>.md` with a lowercase hyphenated filename, one H1 and a short introductory paragraph. Link between Markdown files using relative paths. The renderer discovers feature pages, builds the index and sitemap, and links other repository files to the matching Git revision.
+Edit [the manual](https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md) in the application repository. Add a walkthrough under `docs/features/<slug>.md` with a lowercase hyphenated filename, one H1 and a short introductory paragraph. Link between Markdown files using relative paths. Put cropped PNG screenshots in `docs/features/images/` using lowercase hyphenated filenames. Link the image to itself so readers can open it at full resolution. The renderer discovers feature pages, builds the index and sitemap, and links other repository files to the matching Git revision.
 
 The server checks application main every three minutes, independently of releases and Actions. Pages show their source revision because main can lead the latest release. Compare /docs/revision.txt with the application commit. A failed fetch or render leaves the last rendered guide available.
 
@@ -26,7 +26,7 @@ On Ubuntu install git and python3-markdown-it. Install ops/manual.py under /usr/
 
 [Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and universal release lookup. Only reviewed stable VSIX packages in the dotdirfm namespace are accepted. Publishing requires SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
 
-Run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
+With markdown-it-py installed, run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
 
 To publish a new Midnight version, bump midnight/package.json and run:
 

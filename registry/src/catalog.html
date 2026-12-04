@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123c64">
+<title>{{title}} — DotDir</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}">
+<link rel="icon" href="https://dotdir.dev/favicon-96.png">
+<meta property="og:title" content="{{title}} — DotDir">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://dotdir.dev/share.jpg">
+<style>
+:root{--gold:#ffbc48;--line:#a7d3ed69;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;color:#fff9e9;font:18px/1.55 system-ui,sans-serif;background-color:#123c64;background-image:linear-gradient(#bce4ff0c 1px,transparent 1px),linear-gradient(90deg,#bce4ff0c 1px,transparent 1px),linear-gradient(#bce4ff10 1px,transparent 1px),linear-gradient(90deg,#bce4ff10 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+.wrap{width:min(1120px,90%);margin:auto}
+a{color:inherit;text-underline-offset:.22em}
+a:hover{color:var(--gold)}
+a:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+nav,footer,.actions,.plate{display:flex;align-items:center;gap:1.5em;flex-wrap:wrap;font:14px/1.5 var(--mono)}
+nav{padding:22px 0;border-bottom:1px solid var(--line)}
+nav a{text-decoration:none}
+.home{margin-right:auto;font-weight:bold;display:flex;align-items:center;gap:10px}
+.home:before{content:'';width:13px;height:13px;background:var(--gold);border-radius:50%}
+header{position:relative;padding:52px 0 42px}
+header:before{content:'';position:absolute;inset:12px 0 12px 65%;background:url(https://dotdir.dev/section.jpg) center right/contain no-repeat;filter:invert(1) contrast(1.2);mix-blend-mode:screen;opacity:.66;pointer-events:none}
+h1,h2{font:clamp(42px,6vw,76px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}
+header p{max-width:60%;margin:18px 0 0;color:#e0eef8}
+.plate{justify-content:space-between;border-block:1px solid var(--line);padding:9px 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+article{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:5%;align-items:center;padding:32px 0 48px}
+article.plain{display:block}
+img{width:100%;display:block;box-shadow:0 12px 32px #00193355}
+h2{font-size:clamp(30px,4vw,44px)}
+h2 a{text-decoration:none}
+code,kbd{font: .9em var(--mono)}
+code{color:#c8ddec;overflow-wrap:anywhere}
+.actions{margin:26px 0 18px}
+.download{background:var(--gold);color:#142c43;padding:11px 18px;font-weight:bold;text-decoration:none;border-radius:2px}
+.download:hover{background:#fff9e9;color:#142c43}
+.instructions{border-top:1px solid var(--line);padding:32px 0;display:grid;grid-template-columns:1fr 2fr;gap:20px}
+.instructions h2{font-size:30px}
+.instructions p{margin:0 0 16px}
+kbd{border:1px solid var(--line);border-radius:3px;padding:1px 5px}
+footer{border-top:1px solid var(--line);padding:22px 0 36px;color:#c8ddec}
+@media(max-width:760px){nav{gap:14px;font-size:12px}header{padding:32px 0}header:before{display:none}header p{max-width:none}article,.instructions{display:block}img,.instructions h2{margin-bottom:24px}.plate{gap:4px}body{font-size:16px}}
+@media(max-width:470px){.home{width:100%}}
+</style>
+</head>
+<body><div class="wrap">
+<nav aria-label="Main"><a class="home" href="https://dotdir.dev/">DotDir</a><a href="https://dotdir.dev/docs/">Manual</a><a href="https://dotdir.dev/features/">Features</a><a href="/">Extensions</a><a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
+<main>
+<header><h1>{{title}}</h1><p>{{intro}}</p></header>
+{{items}}
+<section class="instructions"><h2>How to install</h2><div>
+<p>Download the VSIX file. In DotDir, press <kbd>F11</kbd>, choose <strong>Install from VSIX…</strong> and select the file.</p>
+<p>In builds with the <strong>.dir extensions…</strong> button, you can install directly from this catalog. Press <kbd>F11</kbd>, open <strong>.dir extensions…</strong>, select a package and click <strong>Install</strong>.</p>
+<p><a href="https://dotdir.dev/features/images/f11.png"><img style="max-width:618px" src="https://dotdir.dev/features/images/f11.png" alt="The .dir extensions button is beside Browse extensions in the F11 dialog"></a></p>
+<a href="https://dotdir.dev/features/vscode-extensions/">Read the extension guide →</a>
+</div></section>
+</main>
+<footer><a href="https://dotdir.dev/">Download DotDir</a><a href="https://github.com/dotdirfm/dotdir2/issues">Report an issue</a><a href="https://www.gutenberg.org/ebooks/23319">Drawing by Joshua Rose</a></footer>
+</div></body></html>

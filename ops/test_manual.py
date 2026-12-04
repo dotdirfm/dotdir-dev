@@ -59,7 +59,19 @@ class Manual(unittest.TestCase):
                 )
                 sync(root, repo.as_uri())
 
-            update("# First")
+            images = repo / "docs/features/images"
+            images.mkdir(parents=True)
+            data = Path("public/favicon-96.png").read_bytes()
+            (images / "sample.png").write_bytes(data)
+            update(
+                "# First\n\n[![Example](features/images/sample.png)](features/images/sample.png)"
+            )
+            self.assertEqual(
+                (root / "site/features/images/sample.png").read_bytes(), data
+            )
+            page = (root / "site/docs/index.html").read_text()
+            self.assertIn('src="/features/images/sample.png"', page)
+            self.assertIn('href="/features/images/sample.png"', page)
             update("# Second")
             with self.assertRaises(ValueError):
                 update("Missing title")

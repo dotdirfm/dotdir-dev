@@ -72,24 +72,80 @@ fn escape(s: &str) -> String {
         .replace('>', "&gt;")
         .replace('"', "&quot;")
 }
-fn html(items: Vec<Value>) -> Html<String> {
-    let mut body = String::from(
-        "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>.dir extensions</title><style>body{max-width:760px;margin:6vh auto;padding:20px;background:#10141c;color:#edf0f5;font:18px/1.6 system-ui}a{color:#ffb454}article{padding:16px 0;border-top:1px solid #39414e}</style><a href='https://dotdir.dev'>.dir</a><h1>Extensions</h1><p>Search by identifier in DotDir or download a VSIX to install manually.</p>",
-    );
+fn html(items: Vec<Value>, detail: bool) -> Html<String> {
+    let mut title = "Extensions".to_string();
+    let mut description =
+        "Themes and tools published by DotDir. Browse the wider Open VSX catalog from the app."
+            .to_string();
+    let mut canonical = "https://extensions.dotdir.dev/".to_string();
+    let mut body = String::new();
     for v in items {
         let s = |x: &Value| escape(x.as_str().unwrap_or_default());
-        body.push_str(&format!("<article><h2><a href='/extension/dotdirfm/{}'>{}</a></h2><code>{}</code> · {}<p>{}</p><a href='{}'>Download VSIX</a> · <a href='{}'>SHA-256</a></article>",s(&v["name"]),s(&v["displayName"]),escape(&id(&v)),s(&v["version"]),s(&v["description"]),s(&v["files"]["download"]),s(&v["files"]["sha256"])));
+        let name = s(&v["displayName"]);
+        let path = format!("/extension/dotdirfm/{}", s(&v["name"]));
+        let summary = s(&v["description"]);
+        let midnight = id(&v) == "dotdirfm.midnight";
+        if detail {
+            title = name.clone();
+            description = summary.clone();
+            canonical = format!("https://extensions.dotdir.dev{path}");
+        }
+        let kind = if midnight { "Color theme" } else { "Extension" };
+        let preview = if midnight {
+            r#"<a href="https://dotdir.dev/dotdir.png"><img width="2400" height="1602" style="height:auto" src="https://dotdir.dev/dotdir.png" alt="Open full-size preview of DotDir Midnight with Material file icons"></a>"#
+        } else {
+            ""
+        };
+        let heading = if detail && midnight {
+            "Using Midnight".to_string()
+        } else if detail {
+            "Package".to_string()
+        } else {
+            format!(r#"<a href="{path}">{name} ↗</a>"#)
+        };
+        let copy = if detail && midnight {
+            r#"After installing, open <strong>Installed</strong>, select DotDir Midnight and choose <strong>Use Color Theme</strong>. The screenshot also uses <a href="https://github.com/material-extensions/vscode-material-icon-theme">Material Icon Theme</a>, available separately."#
+        } else if detail {
+            ""
+        } else {
+            &summary
+        };
+        let class = if midnight { "preview" } else { "plain" };
+        body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {}</span></div>
+        <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>
+        <div class="actions"><a class="download" href="{}" download>Download VSIX ↓</a><a href="{}">SHA-256</a></div></div></article>"#,s(&v["version"]),escape(&id(&v)),s(&v["files"]["download"]),s(&v["files"]["sha256"])));
     }
-    Html(body)
+    Html(
+        include_str!("catalog.html")
+            .replace("{{canonical}}", &canonical)
+            .replace("{{title}}", &title)
+            .replace("{{description}}", &description)
+            .replace("{{intro}}", &description)
+            .replace("{{items}}", &body),
+    )
+}
+
+#[test]
+fn catalog_escapes_metadata_and_links_to_the_package() {
+    let item = json!({"name":"demo","displayName":"A & B","description":"<script>alert(1)</script>","version":"1.0.0","files":{"download":"/demo.vsix","sha256":"/sha"}});
+    let index = html(vec![item.clone()], false).0;
+    assert!(index.contains("/extension/dotdirfm/demo"));
+    assert!(!index.contains("<script>"));
+    let page = html(vec![item], true).0;
+    assert!(page.contains("<h1>A &amp; B</h1>"));
+    assert!(page.contains("/demo.vsix"));
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
     let app = Router::new()
-        .route("/", get(|| async { entries(false).map(html) }))
+        .route(
+            "/",
+            get(|| async { entries(false).map(|items| html(items, false)) }),
+        )
         .route(
             "/extension/{ns}/{name}",
             get(|Path((ns, name)): Path<(String, String)>| async move {
-                lookup(&ns, &name, "latest").map(|v| html(vec![v]))
+                lookup(&ns, &name, "latest").map(|v| html(vec![v], true))
             }),
         )
         .route("/api/-/search", get(search))
