@@ -12,6 +12,18 @@
 <meta property="og:description" content="{{description}}">
 <meta property="og:image" content="https://dotdir.dev/share.jpg">
 <style>
+/* Match the blueprint even when the OS always shows scrollbars. */
+:root{color-scheme:dark}
+@media (forced-colors:none){
+  *{scrollbar-width:thin;scrollbar-color:#739aba transparent}
+  @supports not (scrollbar-color:auto){
+    ::-webkit-scrollbar{width:8px;height:8px}
+    ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#739aba;border-radius:8px}
+    ::-webkit-scrollbar-thumb:hover{background:#a7d3ed}
+  }
+}
+
 :root{--gold:#ffbc48;--line:#a7d3ed69;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
 *{box-sizing:border-box}
 body{margin:0;color:#fff9e9;font:18px/1.55 system-ui,sans-serif;background-color:#123c64;background-image:linear-gradient(#bce4ff0c 1px,transparent 1px),linear-gradient(90deg,#bce4ff0c 1px,transparent 1px),linear-gradient(#bce4ff10 1px,transparent 1px),linear-gradient(90deg,#bce4ff10 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}

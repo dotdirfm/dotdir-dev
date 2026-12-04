@@ -36,6 +36,18 @@
 }
 </script>
 <style>
+/* Match the blueprint even when the OS always shows scrollbars. */
+:root{color-scheme:dark}
+@media (forced-colors:none){
+  *{scrollbar-width:thin;scrollbar-color:#739aba transparent}
+  @supports not (scrollbar-color:auto){
+    ::-webkit-scrollbar{width:8px;height:8px}
+    ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#739aba;border-radius:8px}
+    ::-webkit-scrollbar-thumb:hover{background:#a7d3ed}
+  }
+}
+
 :root{--paper:#fff9e9;--ink:#123c64;--line:#a7d3ed69;--gold:#ffbc48;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ink);color:var(--paper);font:18px/1.5 system-ui,sans-serif}
