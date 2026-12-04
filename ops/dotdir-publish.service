@@ -1,0 +1,13 @@
+[Unit]
+Description=Publish DotDir website and verified packages
+After=network-online.target
+[Service]
+Type=oneshot
+User=dotdeploy
+ExecStart=/usr/bin/python3 /usr/local/lib/dotdir-publish.py
+TimeoutStartSec=10min
+ProtectSystem=strict
+ReadWritePaths=/srv/dotdir
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

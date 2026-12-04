@@ -1,0 +1,8 @@
+[Unit]
+Description=Check for website and release updates
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=3min
+AccuracySec=10s
+[Install]
+WantedBy=timers.target
