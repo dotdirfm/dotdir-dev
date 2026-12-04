@@ -1,0 +1,80 @@
+*{scrollbar-width:thin;scrollbar-color:#718ba3 transparent}
+.site-title img{border-radius:22%}
+.plate{position:relative;isolation:isolate;overflow:hidden;background:#103c65 linear-gradient(#a6d6ff16 1px,transparent 1px) 0 0/28px 28px;color:white}
+.plate:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#a6d6ff16 1px,transparent 1px) 0 0/28px 28px;z-index:-1}
+.drawing{position:absolute;inset:0 0 0 52%;background:center/cover no-repeat;filter:invert(1) contrast(1.2);mix-blend-mode:screen;z-index:-1}
+.gears{background-image:url('/gears.jpg')}
+.section{background-image:url('/section.jpg')}
+.strip{height:100px;margin-bottom:2rem}
+.strip .drawing{inset:0;background-size:100%;opacity:.8}
+.landing nav,.downloads{display:flex;gap:1rem;flex-wrap:wrap;margin:1.3rem 0}
+.landing nav a{font-weight:600;text-decoration:none}
+.landing nav a:hover{text-decoration:underline}
+.landing .plate{padding:clamp(20px,4vw,56px) 50% 3rem 5%}
+.landing strong{font:bold 5rem monospace}
+.landing span{color:orange}
+.landing h2{font-size:clamp(1.55rem,3vw,2.5rem);margin:1rem 0;color:inherit}
+.downloads a{background:#ffbd59;color:#102334;font-weight:650;text-decoration:none;padding:.55rem 1rem;border-radius:.3rem}
+.downloads a:hover{background:#ffda98}
+.landing img{width:100%;margin:2rem 0}
+.landing dt{font-weight:bold;margin-top:1rem}
+.landing dd{margin:0}
+.source,.landing small{font-size:.85rem;color:var(--sl-color-gray-3)}
+.landing small{display:block;margin-top:3rem}
+body:has(.landing) h1{position:absolute;clip-path:inset(100%)}
+@media(max-width:660px){.landing .plate{padding:1.5rem 1.5rem 10rem}.landing .drawing{inset:auto 0 0;height:9rem}.downloads a{width:100%}}
+.sl-markdown-content{overflow-wrap:anywhere;min-width:0}
+.sl-markdown-content table{display:block;overflow:auto;max-width:100%}
+.sl-markdown-content img{max-width:100%;height:auto}
+.sl-markdown-content pre{overflow:auto;max-width:100%}
+.strip .drawing{background-position:center 37%}
+.strip .section{background-position:center 64%}
+.landing dl{padding-bottom:1.5rem}
+[data-page="features/s3"] .drawing{background-position:center 73%;background-size:130%}
+[data-page="features/git"] .drawing{background-position:center 28%}
+[data-page="features/temporary-panels"] .drawing{background-position:center 9%}
+[data-page="extensions"] .drawing{background-position:center 82%}
+
+/* One sheet of drafting paper across navigation, artwork and reading area. */
+:root[data-theme] {
+  color-scheme:dark;
+  --sl-color-bg:#123c64;
+  --sl-color-bg-nav:#103657;
+  --sl-color-bg-sidebar:#123c64;
+  --sl-color-text:#e2eff9;
+  --sl-color-white:#fff9e9;
+  --sl-color-gray-1:#edf6ff;
+  --sl-color-gray-2:#d6e9f7;
+  --sl-color-gray-3:#b6cfe4;
+  --sl-color-gray-4:#81a3bf;
+  --sl-color-gray-5:#416484;
+  --sl-color-gray-6:#153550;
+  --sl-color-black:#0c2944;
+  --sl-color-accent:#ffbc48;
+  --sl-color-accent-high:#ffcb72;
+  --sl-color-accent-low:#273e50;
+  --sl-color-text-accent:#ffcb72;
+  --sl-color-hairline:#a7d3ed45;
+  --sl-color-hairline-light:#a7d3ed45;
+  --sl-color-hairline-shade:#a7d3ed45;
+  --paper-grid:linear-gradient(#bce4ff0c 1px,transparent 1px),linear-gradient(90deg,#bce4ff0c 1px,transparent 1px),linear-gradient(#bce4ff10 1px,transparent 1px),linear-gradient(90deg,#bce4ff10 1px,transparent 1px);
+}
+body,.sidebar-pane,.header {
+  background-image:var(--paper-grid);
+  background-size:24px 24px,24px 24px,120px 120px,120px 120px;
+  background-attachment:fixed;
+}
+.plate{background:transparent;color:#fff9e9;isolation:auto}
+.plate:before{display:none}
+.drawing{z-index:auto;pointer-events:none;opacity:.8}
+.landing .gears{background-size:contain}
+.landing .plate:not(.strip){padding-left:0;border-block:1px solid #a7d3ed69}
+.landing strong{font-size:clamp(5rem,10vw,9rem);line-height:1.1}
+.landing strong span{display:inline-block;width:.21em;height:.21em;margin:0 .04em 0 .08em;background:#ffbc48;border-radius:50%;color:transparent;overflow:hidden;vertical-align:baseline}
+.landing nav,.site-title,.downloads,.sidebar-content{font-family:var(--sl-font-mono)}
+.landing nav{gap:1.8rem}
+.landing .strip{height:240px}
+.landing .strip .drawing{background-size:contain}
+.strip .drawing{mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.sidebar-content a[aria-current=page]{background:#ffbc48;color:#102334}
+.plate{isolation:isolate;background-color:#123c64;background-image:var(--paper-grid);background-size:24px 24px,24px 24px,120px 120px,120px 120px;background-attachment:fixed}

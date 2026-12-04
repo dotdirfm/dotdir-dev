@@ -2,15 +2,16 @@ www.dotdir.dev {
 	redir https://dotdir.dev{uri} permanent
 }
 dotdir.dev {
-	root * /srv/dotdir/site
+	root * /srv/dotdir/current
 	encode gzip
 	file_server
 }
 extensions.dotdir.dev {
+	redir / https://dotdir.dev/extensions/ 302
 	header X-Content-Type-Options nosniff
 	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://dotdir.dev; base-uri 'none'; frame-ancestors 'none'"
 	handle /favicon* {
-		root * /srv/dotdir/site
+		root * /srv/dotdir/current
 		file_server
 	}
 	handle_path /api/files/* {

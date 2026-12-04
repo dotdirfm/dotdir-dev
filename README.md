@@ -50,3 +50,21 @@ sqlite3 registry.sqlite 'pragma integrity_check'
 Stop the registry and pause imports before restoring. Preserve the old database together with any WAL and SHM files separately. Restore registry.sqlite under /var/lib/dotdir and packages under /srv/dotdir with dotdeploy ownership. Validate Caddy configuration before reloading. Restart the service and verify search and a package checksum.
 
 The gear and section drawings come from Joshua Rose’s *Mechanical Drawing Self-Taught*, digitized by [Project Gutenberg](https://www.gutenberg.org/ebooks/23319) (drawing-0213-1.jpg and drawing-0347-1.jpg). CSS reverses the ink and blends the lines into the grid.
+
+## Website rendering
+
+Astro and Starlight render the public site. The existing release and manual
+timers supply HTML and images in /srv/dotdir/site. The web timer checks
+those inputs and the registry every minute, builds the search index on
+changes, then switches /srv/dotdir/current atomically. Failed builds leave
+the last successful site in place. Package downloads and registry APIs
+remain independent.
+
+For local preview, copy /srv/dotdir/site into framework/input/site and save
+https://extensions.dotdir.dev/api/-/search as framework/input/catalog.json.
+From framework run `npm ci && sh prepare.sh && npm run build && npx astro preview`.
+Use Node 24. To update the renderer, install the reviewed framework source
+and lockfile in /srv/dotdir/framework, run npm ci as dotdeploy with the Node
+installation specified in build.sh, then start dotdir-web.service. Install
+the service and timer from ops and enable dotdir-web.timer. Never serve the
+framework working directory. Only the generated output belongs under Caddy.

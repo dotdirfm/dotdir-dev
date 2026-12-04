@@ -1,0 +1,33 @@
+---
+import Page from '@astrojs/starlight/components/StarlightPage.astro'
+import fs from 'node:fs'
+import catalog from '../../input/catalog.json'
+export function getStaticPaths(){
+ return [undefined,'docs','features','extensions',...fs.readdirSync('input/site/features').filter(x=>fs.existsSync('input/site/features/'+x+'/index.html')).map(x=>'features/'+x)].map(path=>({params:{path}}))
+}
+const path=Astro.params.path, home=!path, market=path==='extensions'
+const html=market?'':fs.readFileSync('input/site/'+(path||'')+'/index.html','utf8')
+const title=home?'Two-panel file manager for developers':market?'Extensions':html.match(/<h1>(.*?)<\/h1>/)[1]
+const description=market?'Install extensions from the DotDir marketplace.':html.match(/<meta name="description" content="([^"]+)"/)[1]
+const body=home||market?'':html.split('<article>')[1].split('</article>')[0].replace(/<h1>.*?<\/h1>/,'')
+const headings=Array.from(body.matchAll(/<h([23]) id="([^"]+)">(.*?)<\/h/g),m=>({depth:Number(m[1]),slug:m[2],text:m[3].replace(/<[^>]+>/g,'')}))
+const art=market||path==='features/git'||path==='docs'?'section':'gears'
+---
+<Page frontmatter={{title,description,template:home?'splash':'doc',head:[{tag:'meta',attrs:{property:'og:image',content:'https://dotdir.dev/share.jpg'}}]}} headings={headings}>
+{home ? <div class="landing">
+<script type="application/ld+json" is:inline set:html={html.split('type="application/ld+json">')[1].split('</script>')[0]} />
+<nav><a href="/docs/">Manual</a><a href="/features/">Feature guides</a><a href="/extensions/">Extensions</a></nav>
+<section class="plate"><div class="drawing gears"></div><strong><span>.</span>dir</strong>
+<h2>A two-panel file manager for developers.</h2>
+<p>Keep files on the left and code on the right. Jump to a definition, stage a hunk or open a shell without leaving the directory.</p></section>
+<div class="downloads" set:html={html.split('<div class="downloads">')[1].split('</div>')[0]} />
+<a href="https://downloads.dotdir.dev/">Checksums</a> · <a href="https://github.com/dotdirfm/dotdir2/releases/latest">Release notes</a> · <a href="https://github.com/dotdirfm/dotdir2#build-from-source">Build from source</a>
+<img src="/dotdir.png" alt="DotDir file panels and editor" />
+<h2>Working in DotDir</h2><dl set:html={html.split('<dl>')[1].split('</dl>')[0]}/>
+<div class="plate strip" aria-hidden="true"><div class="drawing section"></div></div><small>Drawings by Joshua Rose · <a href="https://www.gutenberg.org/ebooks/23319">Mechanical Drawing Self-Taught</a></small>
+</div> : <div class="sl-markdown-content">
+<div aria-hidden="true" class="plate strip" data-page={path}><div class={'drawing '+art}></div></div>
+{market ? <><p>Open Extensions with F11 and select .dir to install from this catalog. You can also browse Open VSX in the same panel.</p>
+{catalog.extensions.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}</small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · <a href={e.files.download}>Download VSIX</a></section>)}</> : <Fragment set:html={body}/>}
+</div>}
+</Page>

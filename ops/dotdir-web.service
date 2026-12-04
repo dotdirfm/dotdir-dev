@@ -1,0 +1,13 @@
+[Unit]
+Description=Build DotDir documentation and website
+After=network-online.target
+[Service]
+Type=oneshot
+User=dotdeploy
+Environment=HOME=/srv/dotdir/framework
+ExecStart=/bin/bash /srv/dotdir/framework/build.sh
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/srv/dotdir
