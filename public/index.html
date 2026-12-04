@@ -49,7 +49,7 @@ nav,footer,.caption,.links,.label,dt{font:14px/1.5 var(--mono)}
 nav{padding:22px 0;border-bottom:1px solid var(--line)}
 nav a{text-decoration:none}
 .home{margin-right:auto;font-weight:bold;display:flex;align-items:center;gap:10px}
-.home:before{content:'';width:13px;height:13px;background:var(--gold);border-radius:50%}
+.home img{width:34px;height:34px;border-radius:8px;box-shadow:none;margin:0}
 header,.notes{position:relative}
 header{padding:48px 0 46px}
 header:before,.notes:before{content:'';position:absolute;z-index:0;pointer-events:none;filter:invert(1) contrast(1.2);mix-blend-mode:screen}
@@ -95,11 +95,11 @@ dl{margin:0}
 footer small{margin:0}
 }
 @media(max-width:470px){nav .home{width:100%}}
-@media(max-width:390px){nav{gap:10px}.home{gap:5px}.home:before{width:8px;height:8px}}
+@media(max-width:390px){nav{gap:10px}.home{gap:5px}}
 </style>
 </head>
 <body><div class="sheet"><div class="wrap">
-<nav aria-label="Main"><a class="home" href="/">DotDir</a>
+<nav aria-label="Main"><a class="home" href="/"><img src="/favicon-96.png" width="34" height="34" alt="">DotDir</a>
 <a href="/docs/">Manual</a>
 <a href="/features/">Features</a>
 <a href="https://extensions.dotdir.dev/">Extensions</a>

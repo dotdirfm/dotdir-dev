@@ -7,7 +7,7 @@
 <title>{{title}} — DotDir</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{canonical}}">
-<link rel="icon" href="https://dotdir.dev/favicon-96.png">
+<link rel="icon" href="/favicon-96.png">
 <meta property="og:title" content="{{title}} — DotDir">
 <meta property="og:description" content="{{description}}">
 <meta property="og:image" content="https://dotdir.dev/share.jpg">
@@ -23,7 +23,7 @@ nav,footer,.actions,.plate{display:flex;align-items:center;gap:1.5em;flex-wrap:w
 nav{padding:22px 0;border-bottom:1px solid var(--line)}
 nav a{text-decoration:none}
 .home{margin-right:auto;font-weight:bold;display:flex;align-items:center;gap:10px}
-.home:before{content:'';width:13px;height:13px;background:var(--gold);border-radius:50%}
+.home img{width:34px;height:34px;border-radius:8px;box-shadow:none;margin:0}
 header{position:relative;padding:52px 0 42px}
 header:before{content:'';position:absolute;inset:12px 0 12px 65%;background:url(https://dotdir.dev/section.jpg) center right/contain no-repeat;filter:invert(1) contrast(1.2);mix-blend-mode:screen;opacity:.66;pointer-events:none}
 h1,h2{font:clamp(42px,6vw,76px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:0;overflow-wrap:anywhere}
@@ -49,7 +49,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 36px;color:#c8ddec}
 </style>
 </head>
 <body><div class="wrap">
-<nav aria-label="Main"><a class="home" href="https://dotdir.dev/">DotDir</a><a href="https://dotdir.dev/docs/">Manual</a><a href="https://dotdir.dev/features/">Features</a><a href="/">Extensions</a><a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
+<nav aria-label="Main"><a class="home" href="https://dotdir.dev/"><img src="/favicon-96.png" width="34" height="34" alt="">DotDir</a><a href="https://dotdir.dev/docs/">Manual</a><a href="https://dotdir.dev/features/">Features</a><a href="/">Extensions</a><a href="https://github.com/dotdirfm/dotdir2">GitHub ↗</a></nav>
 <main>
 <header><h1>{{title}}</h1><p>{{intro}}</p></header>
 {{items}}

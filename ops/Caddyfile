@@ -8,7 +8,11 @@ dotdir.dev {
 }
 extensions.dotdir.dev {
 	header X-Content-Type-Options nosniff
-	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src https://dotdir.dev; base-uri 'none'; frame-ancestors 'none'"
+	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://dotdir.dev; base-uri 'none'; frame-ancestors 'none'"
+	handle /favicon* {
+		root * /srv/dotdir/site
+		file_server
+	}
 	handle_path /api/files/* {
 		root * /srv/dotdir/packages
 		file_server
