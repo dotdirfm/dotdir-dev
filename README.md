@@ -14,4 +14,29 @@ Caddy serves /srv/dotdir/site and /srv/dotdir/downloads on their respective doma
 
 Run systemctl start dotdir-publish for immediate publication. Inspect journalctl -u dotdir-publish on failure. Check https://dotdir.dev/revision.txt against main.
 
-The extension registry is a separate service planned for extensions.dotdir.dev.
+## Extension registry
+
+[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and universal release lookup. Only reviewed stable VSIX packages in the dotdirfm namespace are accepted. Publishing requires SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
+
+Run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
+
+To publish a new Midnight version, bump midnight/package.json and run:
+
+```sh
+python3 ops/theme.py
+scp -i ~/.ssh/dotdir_server midnight.vsix dotdeploy@185.245.107.17:
+ssh -i ~/.ssh/dotdir_server dotdeploy@185.245.107.17 'python3 /usr/local/lib/import_vsix.py midnight.vsix'
+```
+
+## Recovery
+
+The Mac launch agent runs at login and daily at 10:15 local time. It uses a forced-command SSH key to stream a SQLite snapshot, package directory and Caddy configuration. It keeps 30 days of encrypted archives in ~/Library/Application Support/DotDir Backups. Store a separate secure copy of ~/.ssh/dotdir_restore.pem. Without it the archives cannot be decrypted. Website sources and GitHub release binaries can be fetched again separately.
+
+Restore to an empty private directory and verify before replacing production data:
+
+```sh
+openssl smime -decrypt -binary -inform DER -in "$archive" -inkey ~/.ssh/dotdir_restore.pem | tar xzf -
+sqlite3 registry.sqlite 'pragma integrity_check'
+```
+
+Stop the registry and pause imports before restoring. Preserve the old database together with any WAL and SHM files separately. Restore registry.sqlite under /var/lib/dotdir and packages under /srv/dotdir with dotdeploy ownership. Validate Caddy configuration before reloading. Restart the service and verify search and a package checksum.

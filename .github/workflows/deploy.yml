@@ -13,8 +13,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: python3 -m unittest discover -s ops
+      - run: cargo test --locked --manifest-path registry/Cargo.toml
   verify-deployment:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: test
@@ -27,6 +28,7 @@ jobs:
             if [ "$(curl -fsS https://dotdir.dev/revision.txt)" = "$GITHUB_SHA" ]; then
               curl -fsS https://dotdir.dev/ | grep -q downloads.dotdir.dev
               curl -fsS https://downloads.dotdir.dev/ | grep -q SHA256SUMS
+              curl -fsS https://extensions.dotdir.dev/api/-/search | grep -q midnight
               exit 0
             fi
             sleep 10

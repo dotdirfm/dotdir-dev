@@ -1,0 +1,6 @@
+{
+  "publisher":"dotdirfm","name":"midnight","version":"1.0.0",
+  "displayName":"DotDir Midnight","description":"A deep blue workspace with amber controls, mint strings and lavender keywords.",
+  "engines":{"vscode":"^1.80.0"},"categories":["Themes"],
+  "contributes":{"themes":[{"label":"DotDir Midnight","uiTheme":"vs-dark","path":"./theme.json"}]}
+}

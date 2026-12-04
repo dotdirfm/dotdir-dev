@@ -1,0 +1,96 @@
+"""Import a reviewed, universal DotDir VSIX as the deployment user."""
+
+import hashlib, json, re, shutil, sqlite3, sys, tempfile, zipfile
+from pathlib import Path
+from xml.etree import ElementTree
+
+
+def publish(path, db_path, root):
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        if (
+            len(names) != len(set(names))
+            or sum(i.file_size for i in z.infolist()) > 512 * 1024**2
+        ):
+            raise ValueError("Duplicate entries or oversized archive")
+        if any(".." in Path(n).parts or n.startswith("/") or "\\" in n for n in names):
+            raise ValueError("Invalid archive path")
+        manifest = z.read("extension/package.json")
+        m = json.loads(manifest)
+        name, version = m["name"], m["version"]
+        if (
+            m["publisher"] != "dotdirfm"
+            or not re.fullmatch("[a-z0-9][a-z0-9_-]{0,127}", name)
+            or not re.fullmatch(r"(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}", version)
+        ):
+            raise ValueError(
+                "Expected dotdirfm publisher, lowercase name and stable version"
+            )
+        identity = ElementTree.fromstring(z.read("extension.vsixmanifest")).find(
+            "./{*}Metadata/{*}Identity"
+        )
+        if (
+            identity is None
+            or [identity.get(k) for k in ("Publisher", "Id", "Version")]
+            != ["dotdirfm", name, version]
+            or identity.get("TargetPlatform", "universal") != "universal"
+        ):
+            raise ValueError("VSIX identity or platform mismatch")
+        files = {
+            "manifest": "package.json",
+            "download": name + ".vsix",
+            "sha256": "sha256.txt",
+        }
+        data = {"package.json": manifest}
+        for n in names:
+            if n.lower() == "extension/readme.md":
+                files["readme"] = "README.md"
+                data["README.md"] = z.read(n)
+        if m.get("icon", "").lower().endswith(".png"):
+            files["icon"] = "icon.png"
+            data["icon.png"] = z.read("extension/" + m["icon"].removeprefix("./"))
+    base = f"https://extensions.dotdir.dev/api/files/{name}/{version}/"
+    entry = dict(
+        namespace="dotdirfm",
+        name=name,
+        version=version,
+        targetPlatform="universal",
+        displayName=m.get("displayName", name),
+        description=m.get("description", ""),
+        files={k: base + v for k, v in files.items()},
+    )
+    dest = root / name / version
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with (
+        sqlite3.connect(db_path) as db,
+        tempfile.TemporaryDirectory(dir=root.parent) as tmp,
+    ):
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS packages(name TEXT,major INTEGER,minor INTEGER,patch INTEGER,metadata TEXT,PRIMARY KEY(name,major,minor,patch))"
+        )
+        db.execute("BEGIN IMMEDIATE")
+        stage = Path(tmp) / "package"
+        stage.mkdir(mode=0o755)
+        archive = stage / files["download"]
+        shutil.copyfile(path, archive)
+        with archive.open("rb") as f:
+            data["sha256.txt"] = (
+                hashlib.file_digest(f, "sha256").hexdigest() + "\n"
+            ).encode()
+        for key, value in data.items():
+            (stage / key).write_bytes(value)
+        db.execute(
+            "INSERT INTO packages VALUES(?,?,?,?,?)",
+            (name, *map(int, version.split(".")), json.dumps(entry)),
+        )
+        if dest.exists():
+            raise FileExistsError(dest)
+        stage.rename(dest)
+
+
+if __name__ == "__main__":
+    publish(
+        Path(sys.argv[1]),
+        "/var/lib/dotdir/registry.sqlite",
+        Path("/srv/dotdir/packages"),
+    )

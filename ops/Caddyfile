@@ -1,0 +1,24 @@
+www.dotdir.dev {
+	redir https://dotdir.dev{uri} permanent
+}
+dotdir.dev {
+	root * /srv/dotdir/site
+	encode gzip
+	file_server
+}
+extensions.dotdir.dev {
+	header X-Content-Type-Options nosniff
+	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
+	handle_path /api/files/* {
+		root * /srv/dotdir/packages
+		file_server
+	}
+	handle {
+		reverse_proxy 127.0.0.1:8317
+	}
+}
+downloads.dotdir.dev {
+	root * /srv/dotdir/downloads
+	header X-Content-Type-Options nosniff
+	file_server
+}
