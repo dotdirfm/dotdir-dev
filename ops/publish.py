@@ -51,7 +51,7 @@ def publish():
         subprocess.run(['git','init','--bare',cache],check=True)
     def git(*args):
         return subprocess.check_output(['git','-C',cache,*args])
-    git('fetch','--depth=1',REPO,'refs/heads/main')
+    git('fetch','--depth=1',REPO,'refs/heads/deploy')
     rev = git('rev-parse','FETCH_HEAD').decode().strip()
     with urllib.request.urlopen(API,timeout=30) as response:
         release = json.load(response)

@@ -1,0 +1,7 @@
+[Unit]
+Description=Check signed DotDir extensions
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=3min
+[Install]
+WantedBy=timers.target

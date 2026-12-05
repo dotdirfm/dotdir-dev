@@ -1,0 +1,13 @@
+[Unit]
+Description=Mirror signed DotDir extension releases
+After=network-online.target
+[Service]
+Type=oneshot
+User=dotdeploy
+ExecStart=/usr/bin/python3 /usr/local/lib/sync_extensions.py
+TimeoutStartSec=12min
+ProtectSystem=strict
+ReadWritePaths=/srv/dotdir /var/lib/dotdir
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

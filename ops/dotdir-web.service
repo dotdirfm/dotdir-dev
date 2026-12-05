@@ -1,13 +1,15 @@
 [Unit]
 Description=Build DotDir documentation and website
 After=network-online.target
+OnSuccess=dotdir-activate.service
 [Service]
 Type=oneshot
-User=dotdeploy
-Environment=HOME=/srv/dotdir/framework
-ExecStart=/bin/bash /srv/dotdir/framework/build.sh
+User=dotweb
+CacheDirectory=dotdir-web
+ExecStart=/bin/bash /usr/local/lib/build-site.sh
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true
-ReadWritePaths=/srv/dotdir
+InaccessiblePaths=/var/lib/dotdir
+TimeoutStartSec=10min

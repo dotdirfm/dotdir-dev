@@ -4,13 +4,13 @@ The website and release mirror for [DotDir](https://github.com/dotdirfm/dotdir).
 
 Edit public/index.html and install `markdown-it-py==3.0.0` in your Python environment. Run `python3 -m unittest discover -s ops` with Python 3.11 or newer. Merge to main to publish. Revert the commit to roll back.
 
-Every three minutes the Ubuntu server reads static files from main and checks the latest stable GitHub release. It verifies all three SHA-256 digests before publishing versioned packages. Previously published versions stay available. Treat published tags as immutable. Monitor free disk space.
+Every three minutes the Ubuntu server reads static files from the tested deploy branch and checks the latest stable GitHub release. It verifies all three SHA-256 digests before publishing versioned packages. Previously published versions stay available. Treat published tags as immutable. Monitor free disk space.
 
 Actions tests pull requests and verifies the live revision after merge. Publication runs independently, even when Actions is unavailable. Tests do not gate direct pushes. No SSH credentials are stored in GitHub.
 
 ## Operations
 
-Caddy serves /srv/dotdir/site and /srv/dotdir/downloads on their respective domains. The dotdeploy account owns the working directory. Install ops/publish.py as /usr/local/lib/dotdir-publish.py and both systemd units under /etc/systemd/system. Run systemctl daemon-reload and systemctl enable --now dotdir-publish.timer. Repeat installation when changing server code. The server never executes scripts from the fetched branch.
+Caddy serves /srv/dotdir/site and /srv/dotdir/downloads on their respective domains. The dotdeploy account owns the working directory. Install ops/publish.py as /usr/local/lib/dotdir-publish.py and both systemd units under /etc/systemd/system. Run systemctl daemon-reload and systemctl enable --now dotdir-publish.timer. Repeat installation when changing server code. The publisher reads static files only. A separate unprivileged account builds the Astro framework from the same revision.
 
 Run systemctl start dotdir-publish for immediate publication. Inspect journalctl -u dotdir-publish on failure. Check https://dotdir.dev/revision.txt against main.
 
@@ -24,7 +24,7 @@ On Ubuntu install git and python3-markdown-it. Install ops/manual.py under /usr/
 
 ## Extension registry
 
-[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable VSIX packages in the dotdirfm namespace are accepted. Publishing requires SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
+[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable VSIX packages in the dotdirfm namespace are accepted. Native extensions publish automatically. Manual imports require SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
 
 With markdown-it-py installed, run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
 
@@ -70,3 +70,23 @@ and lockfile in /srv/dotdir/framework, run npm ci as dotdeploy with the Node
 installation specified in build.sh, then start dotdir-web.service. Install
 the service and timer from ops and enable dotdir-web.timer. Never serve the
 framework working directory. Only the generated output belongs under Caddy.
+
+## Automated delivery
+
+The Website workflow tests main and advances the deploy branch on success.
+The server checks that branch every three minutes. A separate dotweb account
+builds Astro when the framework, documentation, catalog or downloads change.
+Only completed static output is activated. The workflow checks the live revision.
+
+Install ops/build-site.sh and ops/activate-site.sh in /usr/local/lib, create a
+system user named dotweb, and install the web and activate units in
+/etc/systemd/system. Enable dotdir-web.timer. The builder needs read access
+to the bare website checkout and site inputs, and writes to /var/cache/dotdir-web.
+
+Native packages come from signed extension releases in dotdirfm/dotdir.
+Install ops/sync_extensions.py beside import_vsix.py and update-public.pem in
+/usr/local/lib. Install the extensions service and timer, run systemctl
+daemon-reload and enable dotdir-extensions.timer with --now. The importer
+checks the signed index and all three package hashes before importing.
+Published versions are immutable. Use a new version for corrections.
+Inspect journalctl -u dotdir-extensions for failures. No SSH key is stored in CI.

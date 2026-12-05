@@ -1,0 +1,11 @@
+[Unit]
+Description=Activate verified static DotDir website
+[Service]
+Type=oneshot
+User=dotdeploy
+ExecStart=/bin/bash /usr/local/lib/activate-site.sh
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadWritePaths=/srv/dotdir
