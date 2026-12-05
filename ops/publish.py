@@ -77,7 +77,7 @@ def publish():
             publish_feed(dest,tag,response.read(65537))
     write(dest/'SHA256SUMS',sums.encode())
     links = ''.join(f'<li><a href="{tag}/{n}">{n}</a></li>' for n in [*FILES,'SHA256SUMS'])
-    write(ROOT/'downloads/index.html',f'<!doctype html><title>.dir downloads</title><h1>.dir {tag}</h1><ul>{links}</ul>'.encode())
+    write(ROOT/'downloads/index.html',f'<!doctype html><title>.dir - Downloads</title><link rel="icon" href="https://dotdir.dev/favicon-96.png?v=2"><h1>.dir {tag}</h1><ul>{links}</ul>'.encode())
     for name in ('gears.jpg','section.jpg','favicon.ico','favicon-96.png','apple-touch-icon.png',
                  'robots.txt','share.jpg'):
         write(ROOT/'site'/name,git('show',rev+':public/'+name))

@@ -6,5 +6,5 @@ export default defineConfig({site:'https://dotdir.dev',integrations:[starlight({
  title:'DotDir',logo:{src:'./src/dot.png'},favicon:'/favicon.ico',
  social:[{icon:'github',label:'GitHub',href:'https://github.com/dotdirfm/dotdir'}],
  sidebar:[{label:'Manual',link:'/docs/'},{label:'Feature guides',items:[{label:'Overview',link:'/features/'},...guides]},{label:'Extensions',link:'/extensions/'}],
- components:{ThemeProvider:'./src/Blueprint.astro',ThemeSelect:'./src/NoPicker.astro'},customCss:['./src/style.css']
+ components:{Head:'./src/Head.astro',ThemeProvider:'./src/Blueprint.astro',ThemeSelect:'./src/NoPicker.astro'},customCss:['./src/style.css']
 })]})
