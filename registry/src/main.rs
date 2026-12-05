@@ -8,7 +8,7 @@ use axum::{
 use serde_json::{Value, json};
 use std::collections::HashMap;
 type Error = StatusCode;
-fn entries(all: bool) -> Result<Vec<Value>, Error> {
+fn entries() -> Result<Vec<Value>, Error> {
     let db = rusqlite::Connection::open_with_flags(
         "/var/lib/dotdir/registry.sqlite",
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
@@ -24,11 +24,34 @@ fn entries(all: bool) -> Result<Vec<Value>, Error> {
     for row in rows {
         let v: Value = serde_json::from_str(&row.map_err(|_| Error::SERVICE_UNAVAILABLE)?)
             .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
-        if all || result.last().is_none_or(|prev| prev["name"] != v["name"]) {
-            result.push(v)
-        }
+        result.push(v)
     }
     Ok(result)
+}
+fn platform(v: &Value) -> &str {
+    v["targetPlatform"].as_str().unwrap_or("universal")
+}
+
+// Input is newest first. Pick a compatible version before breaking ties by platform.
+fn select(items: Vec<Value>, target: Option<&str>, all: bool) -> Vec<Value> {
+    use std::collections::BTreeMap;
+    let mut groups = BTreeMap::<String, Vec<Value>>::new();
+    for v in items {
+        if target.is_some_and(|t| platform(&v) != t && platform(&v) != "universal") {
+            continue;
+        }
+        groups.entry(id(&v)).or_default().push(v);
+    }
+    groups.into_values().flat_map(|mut releases|{
+        releases.sort_by_key(|v|platform(v)!=target.unwrap_or("universal"));
+        releases.sort_by_cached_key(|v|std::cmp::Reverse(v["version"].as_str().unwrap_or("").split('.').filter_map(|s|s.parse::<u64>().ok()).collect::<Vec<_>>()));
+        if all{return releases}
+        let mut seen=std::collections::HashSet::new();
+        let downloads=releases.iter().filter(|v|seen.insert(platform(v).to_owned())).map(|v|json!({"targetPlatform":platform(v),"version":v["version"],"files":v["files"]})).collect();
+        let mut first=releases.remove(0);
+        first["platformDownloads"]=Value::Array(downloads);
+        vec![first]
+    }).collect()
 }
 fn id(v: &Value) -> String {
     format!("dotdirfm.{}", v["name"].as_str().unwrap_or_default())
@@ -48,23 +71,37 @@ fn page(mut items: Vec<Value>, q: &HashMap<String, String>) -> Value {
 }
 async fn search(Query(q): Query<HashMap<String, String>>) -> Result<Json<Value>, Error> {
     Ok(Json(page(
-        entries(q.get("includeAllVersions").is_some_and(|s| s == "true"))?,
+        select(
+            entries()?,
+            q.get("targetPlatform").map(String::as_str),
+            q.get("includeAllVersions").is_some_and(|s| s == "true"),
+        ),
         &q,
     )))
 }
-fn lookup(ns: &str, name: &str, version: &str) -> Result<Value, Error> {
-    entries(true)?
+fn lookup(ns: &str, name: &str, version: &str, target: Option<&str>) -> Result<Value, Error> {
+    let items = entries()?
         .into_iter()
-        .find(|v| {
+        .filter(|v| {
             id(v).eq_ignore_ascii_case(&format!("{ns}.{name}"))
                 && (version == "latest" || v["version"] == version)
+                && target.is_none_or(|t| platform(v) == t)
         })
+        .collect();
+    select(items, target, false)
+        .into_iter()
+        .next()
         .ok_or(Error::NOT_FOUND)
 }
 async fn detail(
     Path((ns, name, version)): Path<(String, String, String)>,
 ) -> Result<Json<Value>, Error> {
-    lookup(&ns, &name, &version).map(Json)
+    lookup(&ns, &name, &version, None).map(Json)
+}
+async fn targeted(
+    Path((ns, name, target, version)): Path<(String, String, String, String)>,
+) -> Result<Json<Value>, Error> {
+    lookup(&ns, &name, &version, Some(&target)).map(Json)
 }
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
@@ -111,9 +148,13 @@ fn html(items: Vec<Value>, detail: bool) -> Html<String> {
             &summary
         };
         let class = if midnight { "preview" } else { "plain" };
+        let variants = v["platformDownloads"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or(std::slice::from_ref(&v));
+        let downloads=variants.iter().map(|item|format!(r#"<div class="actions"><a class="download" href="{}" download>Download {} · {} ↓</a><a href="{}">SHA-256</a></div>"#,s(&item["files"]["download"]),escape(platform(item)),s(&item["version"]),s(&item["files"]["sha256"]))).collect::<String>();
         body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {}</span></div>
-        <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>
-        <div class="actions"><a class="download" href="{}" download>Download VSIX ↓</a><a href="{}">SHA-256</a></div></div></article>"#,s(&v["version"]),escape(&id(&v)),s(&v["files"]["download"]),s(&v["files"]["sha256"])));
+        <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>{downloads}</div></article>"#,s(&v["version"]),escape(&id(&v))));
     }
     Html(
         include_str!("catalog.html")
@@ -140,18 +181,18 @@ async fn main() {
     let app = Router::new()
         .route(
             "/",
-            get(|| async { entries(false).map(|items| html(items, false)) }),
+            get(|| async { entries().map(|items| html(select(items, None, false), false)) }),
         )
         .route(
             "/extension/{ns}/{name}",
             get(|Path((ns, name)): Path<(String, String)>| async move {
-                lookup(&ns, &name, "latest").map(|v| html(vec![v], true))
+                lookup(&ns, &name, "latest", None).map(|v| html(vec![v], true))
             }),
         )
         .route("/api/-/search", get(search))
         .route("/api/-/query", get(search))
         .route("/api/{ns}/{name}/{version}", get(detail))
-        .route("/api/{ns}/{name}/universal/{version}", get(detail));
+        .route("/api/{ns}/{name}/{target}/{version}", get(targeted));
     axum::serve(
         tokio::net::TcpListener::bind("127.0.0.1:8317")
             .await
@@ -173,4 +214,34 @@ fn search_and_page() {
     );
     assert_eq!(p["totalSize"], 2);
     assert_eq!(p["extensions"][0]["name"], "two");
+}
+
+#[test]
+fn compatible_versions_and_downloads() {
+    let entries = || {
+        [
+            ("win32-x64", "1.11.0"),
+            ("universal", "1.10.0"),
+            ("linux-x64", "1.10.0"),
+            ("darwin-arm64", "1.9.0"),
+        ]
+        .into_iter()
+        .map(|(t, v)| json!({"name":"sample","version":v,"targetPlatform":t}))
+        .collect()
+    };
+    let linux = select(entries(), Some("linux-x64"), false);
+    assert_eq!(linux.len(), 1);
+    assert_eq!(platform(&linux[0]), "linux-x64");
+    assert_eq!(
+        platform(&select(entries(), Some("darwin-arm64"), false)[0]),
+        "universal"
+    );
+    assert_eq!(
+        select(entries(), None, false)[0]["platformDownloads"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
+    assert_eq!(select(entries(), Some("linux-x64"), true).len(), 2);
 }

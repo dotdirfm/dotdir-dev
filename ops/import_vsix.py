@@ -1,8 +1,36 @@
-"""Import a reviewed, universal DotDir VSIX as the deployment user."""
+"""Import a reviewed DotDir VSIX as the deployment user."""
 
 import hashlib, json, re, shutil, sqlite3, sys, tempfile, zipfile
 from pathlib import Path
 from xml.etree import ElementTree
+
+PLATFORMS = {
+    "universal",
+    "darwin-arm64",
+    "darwin-x64",
+    "win32-x64",
+    "win32-arm64",
+    "win32-ia32",
+    "linux-x64",
+    "linux-arm64",
+    "linux-armhf",
+    "alpine-x64",
+    "alpine-arm64",
+}
+
+
+def schema(db):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(packages)")}
+    if columns and "platform" not in columns:
+        db.execute("ALTER TABLE packages RENAME TO universal_packages")
+    db.execute(
+        "CREATE TABLE IF NOT EXISTS packages(name TEXT,major INTEGER,minor INTEGER,patch INTEGER,platform TEXT NOT NULL,metadata TEXT,PRIMARY KEY(name,major,minor,patch,platform))"
+    )
+    if columns and "platform" not in columns:
+        db.execute(
+            "INSERT INTO packages SELECT name,major,minor,patch,'universal',metadata FROM universal_packages"
+        )
+        db.execute("DROP TABLE universal_packages")
 
 
 def publish(path, db_path, root):
@@ -33,9 +61,10 @@ def publish(path, db_path, root):
             identity is None
             or [identity.get(k) for k in ("Publisher", "Id", "Version")]
             != ["dotdirfm", name, version]
-            or identity.get("TargetPlatform", "universal") != "universal"
+            or identity.get("TargetPlatform", "universal") not in PLATFORMS
         ):
             raise ValueError("VSIX identity or platform mismatch")
+        platform = identity.get("TargetPlatform", "universal")
         files = {
             "manifest": "package.json",
             "download": name + ".vsix",
@@ -49,26 +78,29 @@ def publish(path, db_path, root):
         if m.get("icon", "").lower().endswith(".png"):
             files["icon"] = "icon.png"
             data["icon.png"] = z.read("extension/" + m["icon"].removeprefix("./"))
-    base = f"https://extensions.dotdir.dev/api/files/{name}/{version}/"
+    relative = (
+        Path(name) / version
+        if platform == "universal"
+        else Path(name) / platform / version
+    )
+    base = f"https://extensions.dotdir.dev/api/files/{relative.as_posix()}/"
     entry = dict(
         namespace="dotdirfm",
         name=name,
         version=version,
-        targetPlatform="universal",
+        targetPlatform=platform,
         displayName=m.get("displayName", name),
         description=m.get("description", ""),
         files={k: base + v for k, v in files.items()},
     )
-    dest = root / name / version
+    dest = root / relative
     dest.parent.mkdir(parents=True, exist_ok=True)
     with (
         sqlite3.connect(db_path) as db,
         tempfile.TemporaryDirectory(dir=root.parent) as tmp,
     ):
-        db.execute(
-            "CREATE TABLE IF NOT EXISTS packages(name TEXT,major INTEGER,minor INTEGER,patch INTEGER,metadata TEXT,PRIMARY KEY(name,major,minor,patch))"
-        )
         db.execute("BEGIN IMMEDIATE")
+        schema(db)
         stage = Path(tmp) / "package"
         stage.mkdir(mode=0o755)
         archive = stage / files["download"]
@@ -80,8 +112,8 @@ def publish(path, db_path, root):
         for key, value in data.items():
             (stage / key).write_bytes(value)
         db.execute(
-            "INSERT INTO packages VALUES(?,?,?,?,?)",
-            (name, *map(int, version.split(".")), json.dumps(entry)),
+            "INSERT INTO packages VALUES(?,?,?,?,?,?)",
+            (name, *map(int, version.split(".")), platform, json.dumps(entry)),
         )
         if dest.exists():
             raise FileExistsError(dest)
