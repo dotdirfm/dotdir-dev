@@ -1,6 +1,6 @@
 # dotdir.dev
 
-The website and release mirror for [DotDir](https://github.com/dotdirfm/dotdir2).
+The website and release mirror for [DotDir](https://github.com/dotdirfm/dotdir).
 
 Edit public/index.html and install `markdown-it-py==3.0.0` in your Python environment. Run `python3 -m unittest discover -s ops` with Python 3.11 or newer. Merge to main to publish. Revert the commit to roll back.
 
@@ -16,7 +16,7 @@ Run systemctl start dotdir-publish for immediate publication. Inspect journalctl
 
 ## Documentation
 
-Edit [the manual](https://github.com/dotdirfm/dotdir2/blob/main/docs/guide.md) in the application repository. Add a walkthrough under `docs/features/<slug>.md` with a lowercase hyphenated filename, one H1 and a short introductory paragraph. Link between Markdown files using relative paths. Put cropped PNG screenshots in `docs/features/images/` using lowercase hyphenated filenames. Link the image to itself so readers can open it at full resolution. The renderer discovers feature pages, builds the index and sitemap, and links other repository files to the matching Git revision.
+Edit [the manual](https://github.com/dotdirfm/dotdir/blob/main/docs/guide.md) in the application repository. Add a walkthrough under `docs/features/<slug>.md` with a lowercase hyphenated filename, one H1 and a short introductory paragraph. Link between Markdown files using relative paths. Put cropped PNG screenshots in `docs/features/images/` using lowercase hyphenated filenames. Link the image to itself so readers can open it at full resolution. The renderer discovers feature pages, builds the index and sitemap, and links other repository files to the matching Git revision.
 
 The server checks application main every three minutes, independently of releases and Actions. Pages show their source revision because main can lead the latest release. Compare /docs/revision.txt with the application commit. A failed fetch or render leaves the last rendered guide available.
 

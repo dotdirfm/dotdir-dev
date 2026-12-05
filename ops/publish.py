@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path('/srv/dotdir')
 REPO = 'https://github.com/dotdirfm/dotdir-dev.git'
-API = 'https://api.github.com/repos/dotdirfm/dotdir2/releases/latest'
+API = 'https://api.github.com/repos/dotdirfm/dotdir/releases/latest'
 FILES = {'DotDir-macOS-arm64.dmg':'macOS · Apple silicon',
          'DotDir-Windows-x64-Setup.exe':'Windows · x64',
          'DotDir-Linux-x86_64.AppImage':'Linux · x86-64'}
@@ -65,14 +65,14 @@ def publish():
             stage = Path(tmp)/tag
             stage.mkdir()
             for name in FILES:
-                url = f'https://github.com/dotdirfm/dotdir2/releases/download/{tag}/{name}'
+                url = f'https://github.com/dotdirfm/dotdir/releases/download/{tag}/{name}'
                 with urllib.request.urlopen(url,timeout=90) as src,(stage/name).open('wb') as out:
                     shutil.copyfileobj(src,out)
             verify(stage,assets)
             stage.rename(dest)
     sums = verify(dest,assets)
     if 'stable.json' in assets:
-        url = f'https://github.com/dotdirfm/dotdir2/releases/download/{tag}/stable.json'
+        url = f'https://github.com/dotdirfm/dotdir/releases/download/{tag}/stable.json'
         with urllib.request.urlopen(url,timeout=30) as response:
             publish_feed(dest,tag,response.read(65537))
     write(dest/'SHA256SUMS',sums.encode())

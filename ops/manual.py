@@ -16,7 +16,7 @@ def write(path, data):
 
 
 SITE = "https://dotdir.dev"
-APP = "https://github.com/dotdirfm/dotdir2"
+APP = "https://github.com/dotdirfm/dotdir"
 GUIDE = "docs/guide.md"
 SCREENSHOT = re.compile(r"docs/features/images/[a-z0-9-]+\.png")
 STYLE = """
@@ -57,7 +57,7 @@ def rewrite(link, source, routes, rev, image=False):
     target = routes.get(path)
     if not target:
         target = (
-            f"https://raw.githubusercontent.com/dotdirfm/dotdir2/{rev}/"
+            f"https://raw.githubusercontent.com/dotdirfm/dotdir/{rev}/"
             if image
             else f"{APP}/blob/{rev}/"
         ) + path
