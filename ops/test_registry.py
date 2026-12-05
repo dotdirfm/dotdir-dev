@@ -25,3 +25,52 @@ class Registry(unittest.TestCase):
             self.assertTrue((folder / "README.md").exists())
             with self.assertRaises(sqlite3.IntegrityError):
                 publish(archive, db, packages)
+
+    def test_platform_variants_preserve_universal(self):
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            db = root / "registry.sqlite"
+            packages = root / "packages"
+            with sqlite3.connect(db) as conn:
+                conn.execute(
+                    "CREATE TABLE packages(name TEXT,major INTEGER,minor INTEGER,patch INTEGER,metadata TEXT,PRIMARY KEY(name,major,minor,patch))"
+                )
+                conn.execute("INSERT INTO packages VALUES('old',1,0,0,'{}')")
+            build(root / "base.vsix")
+            publish(root / "base.vsix", db, packages)
+            for target in ["linux-x64", "win32-x64", "../bad"]:
+                path = root / "target.vsix"
+                with zipfile.ZipFile(root / "base.vsix") as src, zipfile.ZipFile(
+                    path, "w"
+                ) as dst:
+                    for name in src.namelist():
+                        data = src.read(name)
+                        if name == "extension.vsixmanifest":
+                            data = data.replace(
+                                b"<Identity ",
+                                f'<Identity TargetPlatform="{target}" '.encode(),
+                            )
+                        dst.writestr(name, data)
+                if target.startswith("."):
+                    with self.assertRaises(ValueError):
+                        publish(path, db, packages)
+                else:
+                    publish(path, db, packages)
+            with sqlite3.connect(db) as conn:
+                self.assertEqual(
+                    conn.execute(
+                        "select platform from packages where name='old'"
+                    ).fetchone()[0],
+                    "universal",
+                )
+                urls = [
+                    json.loads(row[0])["files"]["download"]
+                    for row in conn.execute(
+                        "select metadata from packages where name='midnight'"
+                    )
+                ]
+                self.assertEqual(len(set(urls)), 3)
+                for url in urls:
+                    self.assertTrue((packages / url.split("/api/files/")[1]).is_file())

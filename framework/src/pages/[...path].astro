@@ -28,6 +28,6 @@ const art=market||path==='features/git'||path==='docs'?'section':'gears'
 </div> : <div class="sl-markdown-content">
 <div aria-hidden="true" class="plate strip" data-page={path}><div class={'drawing '+art}></div></div>
 {market ? <><p>Open Extensions with F11 and select .dir to install from this catalog. You can also browse Open VSX in the same panel.</p>
-{catalog.extensions.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}</small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · <a href={e.files.download}>Download VSIX</a></section>)}</> : <Fragment set:html={body}/>}
+{catalog.extensions.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}</small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · {('platformDownloads' in e && Array.isArray(e.platformDownloads) ? e.platformDownloads : [e]).map(build => <a href={build.files.download}>Download {build.targetPlatform} · {build.version}</a>)}</section>)}</> : <Fragment set:html={body}/>}
 </div>}
 </Page>
