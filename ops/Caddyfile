@@ -20,6 +20,11 @@ extensions.dotdir.dev {
 			@package path *.dotdirext
 			header @package Content-Disposition "attachment"
 			header @package Content-Type application/vnd.dotdir.extension
+			@compat {
+				path_regexp compat ^(.+)[.]vsix$
+				not file
+			}
+			rewrite @compat {re.compat.1}.dotdirext
 			@legacy {
 				path_regexp legacy ^(.+)[.]dotdirext$
 				not file
