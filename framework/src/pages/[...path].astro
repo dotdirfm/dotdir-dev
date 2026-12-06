@@ -1,4 +1,5 @@
 ---
+import Analytics from "../Analytics.astro"
 import Page from '@astrojs/starlight/components/StarlightPage.astro'
 import fs from 'node:fs'
 import catalog from '../../input/catalog.json'
@@ -56,4 +57,5 @@ const catalogLinks = market ? await Promise.all(catalog.extensions.map(async e =
 {market ? <><p>Open a downloaded <code>.dotdirext</code> file to confirm installation in DotDir, or open Extensions with F11 and select .dir to install from the catalog. On Linux, an integrated AppImage or file association is needed for double-clicking. You can also use <strong>Install from File…</strong> in DotDir.</p>
 {catalogLinks.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}</small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · {e.buildLinks.filter(build => build.url).map(build => <a href={build.url} download>Download {build.url.endsWith('.dotdirext') ? '.dotdirext' : '.vsix'} · {build.targetPlatform} · {build.version}</a>)}</section>)}</> : <Fragment set:html={body}/>}
 </div>}
+<Analytics />
 </Page>

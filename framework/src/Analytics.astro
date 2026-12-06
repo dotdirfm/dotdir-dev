@@ -1,0 +1,89 @@
+<div data-pagefind-ignore>
+  <button id="analytics-settings" hidden aria-controls="analytics-choice">Analytics preferences</button>
+  <aside id="analytics-choice" hidden aria-label="Analytics preferences">
+    <p>Allow Google Analytics cookies to help us understand which pages people use?
+      <a href="https://policies.google.com/technologies/partner-sites">How Google uses data</a></p>
+    <button id="analytics-no">Decline</button>
+    <button id="analytics-yes">Allow</button>
+  </aside>
+</div>
+<script is:inline>
+(() => {
+  const id = 'G-YQBT5603FZ'
+  const key = 'dotdir.analytics'
+  const panel = document.getElementById('analytics-choice')
+  // Keep the fixed prompt above Starlight’s sidebar stacking context.
+  document.body.append(panel)
+  const settings = document.getElementById('analytics-settings')
+  const no = document.getElementById('analytics-no')
+  let choice
+  try { choice = localStorage.getItem(key) } catch {}
+  const known = choice === 'yes' || choice === 'no'
+  panel.hidden = known
+  settings.hidden = false
+  settings.onclick = () => {
+    panel.hidden = false
+    no.focus()
+  }
+  function enable() {
+    if (window['ga-disable-' + id] === false) return
+    window['ga-disable-' + id] = false
+    if (window.gtag) {
+      gtag('consent', 'update', {analytics_storage: 'granted'})
+      return
+    }
+    window.dataLayer = window.dataLayer || []
+    window.gtag = function () { window.dataLayer.push(arguments) }
+    gtag('consent', 'default', {
+      analytics_storage: 'granted', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied'
+    })
+    gtag('js', new Date())
+    gtag('config', id, {
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+      cookie_domain: location.hostname
+    })
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id
+    document.head.append(script)
+  }
+  function disable() {
+    window['ga-disable-' + id] = true
+    window.gtag?.('consent', 'update', {analytics_storage: 'denied'})
+    for (const name of ['_ga', '_ga_' + id.slice(2)]) {
+      document.cookie = name + '=; Max-Age=0; Path=/; Domain=' + location.hostname
+    }
+  }
+  function apply(value) {
+    if (value === 'yes') enable()
+    else disable()
+    panel.hidden = true
+  }
+  function save(value) {
+    try { localStorage.setItem(key, value) } catch {}
+    apply(value)
+    settings.focus({preventScroll: true})
+  }
+  no.onclick = () => save('no')
+  document.getElementById('analytics-yes').onclick = () => save('yes')
+  if (known) apply(choice)
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      try { apply(localStorage.getItem(key)) } catch {}
+    }
+  })
+  window.addEventListener('storage', event => {
+    if (event.key === key) apply(event.newValue)
+  })
+})()
+</script>
+<style>
+  button { font: inherit; color: inherit; cursor: pointer; }
+  #analytics-settings { margin-top: 2rem; padding: 0; border: 0; background: none; text-decoration: underline; font-size: .875rem; }
+  #analytics-choice { position: fixed; z-index: 100; bottom: 1rem; right: 1rem; width: min(25rem, calc(100vw - 2rem)); padding: 1rem; background: #103c65; color: white; border: 1px solid #718ba3; font-size: .9rem; line-height: 1.5; }
+  p { margin: 0 0 .75rem; }
+  a { color: #ffc459; }
+  aside button { margin: 0 .5rem 0 0; padding: .25rem .85rem; background: transparent; border: 1px solid #a6d6ff; }
+  aside button:hover, aside button:focus-visible { background: #204f78; border-color: #ffc459; }
+</style>
