@@ -26,4 +26,4 @@ def build(out):
 
 
 if __name__ == "__main__":
-    build("midnight.vsix")
+    build("midnight.dotdirext")

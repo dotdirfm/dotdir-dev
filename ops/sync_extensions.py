@@ -34,11 +34,14 @@ def packages(tag, data):
     if index.get("format") != "dotdir.registry.v1" or index.get("tag") != tag:
         raise ValueError("Wrong signed registry index")
     files = index["files"]
-    expected = {f"dotdirfm.{name}-{version}-{t}.vsix": t for t in TARGETS}
-    if files.keys() != expected.keys():
-        raise ValueError("Incomplete platform set")
-    return [(filename, ROOT/name/t/version/(name+".vsix"), files[filename])
-            for filename,t in expected.items()]
+    for extension in ("dotdirext", "vsix"):
+        expected = {f"dotdirfm.{name}-{version}-{t}.{extension}": t for t in TARGETS}
+        if files.keys() == expected.keys():
+            return [
+                (filename, ROOT / name / target / version / (name + ".dotdirext"), files[filename])
+                for filename, target in expected.items()
+            ]
+    raise ValueError("Incomplete platform set")
 
 
 def sync(tag, stamp):
@@ -55,9 +58,9 @@ def sync(tag, stamp):
                         "-in",index,"-sigfile",sig], check=True)
         pending = []
         for filename, dest, digest in packages(tag, index.read_bytes()):
-            path = dest
-            if not dest.exists():
-                path = folder/filename
+            path = dest if dest.exists() else dest.with_suffix(".vsix")
+            if not path.exists():
+                path = folder / filename
                 path.write_bytes(fetch(url+filename, 256 << 20))
                 pending.append(path)
             with path.open("rb") as stream:

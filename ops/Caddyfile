@@ -15,8 +15,18 @@ extensions.dotdir.dev {
 		file_server
 	}
 	handle_path /api/files/* {
-		root * /srv/dotdir/packages
-		file_server
+		route {
+			root * /srv/dotdir/packages
+			@package path *.dotdirext
+			header @package Content-Disposition "attachment"
+			header @package Content-Type application/vnd.dotdir.extension
+			@legacy {
+				path_regexp legacy ^(.+)[.]dotdirext$
+				not file
+			}
+			rewrite @legacy {re.legacy.1}.vsix
+			file_server
+		}
 	}
 	handle {
 		reverse_proxy 127.0.0.1:8317

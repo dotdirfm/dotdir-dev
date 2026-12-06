@@ -4,6 +4,15 @@ import sync_extensions as mirror
 
 
 class RegistryIndex(unittest.TestCase):
+    def test_accepts_dotdir_packages_and_legacy_signed_releases(self):
+        tag = "extension-font-v1.0.0"
+        for suffix in ("dotdirext", "vsix"):
+            files = {f"dotdirfm.font-1.0.0-{t}.{suffix}": "abc" for t in mirror.TARGETS}
+            data = json.dumps(dict(format="dotdir.registry.v1", tag=tag, files=files))
+            results = mirror.packages(tag, data)
+            self.assertEqual({name for name, _, _ in results}, set(files))
+            self.assertTrue(all(path.suffix == ".dotdirext" for _, path, _ in results))
+
     def test_requires_exact_release_and_platform_set(self):
         tag = "extension-font-v1.0.0"
         files = {f"dotdirfm.font-1.0.0-{t}.vsix":"abc" for t in mirror.TARGETS}

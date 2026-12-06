@@ -109,6 +109,13 @@ fn escape(s: &str) -> String {
         .replace('>', "&gt;")
         .replace('"', "&quot;")
 }
+fn download_url(value: &Value) -> String {
+    let url = value.as_str().unwrap_or_default();
+    match url.strip_suffix(".vsix") {
+        Some(legacy) => escape(&format!("{legacy}.dotdirext")),
+        None => escape(url),
+    }
+}
 fn html(items: Vec<Value>, detail: bool) -> Html<String> {
     let mut title = "Extensions".to_string();
     let mut description =
@@ -152,7 +159,7 @@ fn html(items: Vec<Value>, detail: bool) -> Html<String> {
             .as_array()
             .map(Vec::as_slice)
             .unwrap_or(std::slice::from_ref(&v));
-        let downloads=variants.iter().map(|item|format!(r#"<div class="actions"><a class="download" href="{}" download>Download {} · {} ↓</a><a href="{}">SHA-256</a></div>"#,s(&item["files"]["download"]),escape(platform(item)),s(&item["version"]),s(&item["files"]["sha256"]))).collect::<String>();
+        let downloads=variants.iter().map(|item|format!(r#"<div class="actions"><a class="download" href="{}" download>Download .dotdirext · {} · {} ↓</a><a href="{}">SHA-256</a></div>"#,download_url(&item["files"]["download"]),escape(platform(item)),s(&item["version"]),s(&item["files"]["sha256"]))).collect::<String>();
         body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {}</span></div>
         <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>{downloads}</div></article>"#,s(&v["version"]),escape(&id(&v))));
     }
@@ -174,7 +181,7 @@ fn catalog_escapes_metadata_and_links_to_the_package() {
     assert!(!index.contains("<script>"));
     let page = html(vec![item], true).0;
     assert!(page.contains("<h1>A &amp; B</h1>"));
-    assert!(page.contains("/demo.vsix"));
+    assert!(page.contains("/demo.dotdirext"));
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {

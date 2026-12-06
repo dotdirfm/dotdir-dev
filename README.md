@@ -24,18 +24,18 @@ On Ubuntu install git and python3-markdown-it. Install ops/manual.py under /usr/
 
 ## Extension registry
 
-[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable VSIX packages in the dotdirfm namespace are accepted. Native extensions publish automatically. Manual imports require SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
+[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable DotDir packages in the dotdirfm namespace are accepted. Native extensions publish automatically. Manual imports require SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
 
 With markdown-it-py installed, run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
 
-Publish one VSIX per platform with the same version and a distinct `Identity TargetPlatform` (for example `darwin-arm64`, `linux-x64`, or `win32-x64`). Omit the attribute for universal builds. Existing universal URLs remain valid. Search accepts `targetPlatform` and returns the newest compatible version, preferring an exact build on ties. The platform-specific detail endpoint returns only the requested build.
+Publish one `.dotdirext` package per platform with the same version and a distinct `Identity TargetPlatform` (for example `darwin-arm64`, `linux-x64`, or `win32-x64`). Omit the attribute for universal builds. Existing universal URLs remain valid. The catalog tries the Caddy `.dotdirext` alias and the signed GitHub release download, then falls back to the original registry URL while the server is transitioning. Search accepts `targetPlatform` and returns the newest compatible version, preferring an exact build on ties. The platform-specific detail endpoint returns only the requested build.
 
 To publish a new Midnight version, bump midnight/package.json and run:
 
 ```sh
 python3 ops/theme.py
-scp -i ~/.ssh/dotdir_server midnight.vsix dotdeploy@185.245.107.17:
-ssh -i ~/.ssh/dotdir_server dotdeploy@185.245.107.17 'python3 /usr/local/lib/import_vsix.py midnight.vsix'
+scp -i ~/.ssh/dotdir_server midnight.dotdirext dotdeploy@185.245.107.17:
+ssh -i ~/.ssh/dotdir_server dotdeploy@185.245.107.17 'python3 /usr/local/lib/import_vsix.py midnight.dotdirext'
 ```
 
 ## Recovery

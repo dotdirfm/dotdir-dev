@@ -1,7 +1,8 @@
-"""Import a reviewed DotDir VSIX as the deployment user."""
+"""Import a reviewed DotDir extension package as the deployment user."""
 
 import hashlib, json, re, shutil, sqlite3, sys, tempfile, zipfile
 from pathlib import Path
+from contextlib import closing
 from xml.etree import ElementTree
 
 PLATFORMS = {
@@ -67,7 +68,7 @@ def publish(path, db_path, root):
         platform = identity.get("TargetPlatform", "universal")
         files = {
             "manifest": "package.json",
-            "download": name + ".vsix",
+            "download": name + ".dotdirext",
             "sha256": "sha256.txt",
         }
         data = {"package.json": manifest}
@@ -96,7 +97,8 @@ def publish(path, db_path, root):
     dest = root / relative
     dest.parent.mkdir(parents=True, exist_ok=True)
     with (
-        sqlite3.connect(db_path) as db,
+        closing(sqlite3.connect(db_path)) as db,
+        db,
         tempfile.TemporaryDirectory(dir=root.parent) as tmp,
     ):
         db.execute("BEGIN IMMEDIATE")

@@ -1,5 +1,6 @@
 import hashlib, json, sqlite3, tempfile, unittest
 from pathlib import Path
+from contextlib import closing
 from import_vsix import publish
 from theme import build
 
@@ -13,11 +14,13 @@ class Registry(unittest.TestCase):
             db = root / "registry.sqlite"
             packages = root / "packages"
             publish(archive, db, packages)
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn:
                 entry = json.loads(
                     conn.execute("select metadata from packages").fetchone()[0]
                 )
             folder = packages / entry["name"] / entry["version"]
+            self.assertTrue(entry["files"]["download"].endswith(".dotdirext"))
+            self.assertEqual((folder / "midnight.dotdirext").read_bytes(), archive.read_bytes())
             self.assertEqual(
                 (folder / "sha256.txt").read_text().strip(),
                 hashlib.sha256(archive.read_bytes()).hexdigest(),
@@ -33,7 +36,7 @@ class Registry(unittest.TestCase):
             root = Path(tmp)
             db = root / "registry.sqlite"
             packages = root / "packages"
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn, conn:
                 conn.execute(
                     "CREATE TABLE packages(name TEXT,major INTEGER,minor INTEGER,patch INTEGER,metadata TEXT,PRIMARY KEY(name,major,minor,patch))"
                 )
@@ -58,7 +61,7 @@ class Registry(unittest.TestCase):
                         publish(path, db, packages)
                 else:
                     publish(path, db, packages)
-            with sqlite3.connect(db) as conn:
+            with closing(sqlite3.connect(db)) as conn:
                 self.assertEqual(
                     conn.execute(
                         "select platform from packages where name='old'"
