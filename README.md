@@ -90,3 +90,42 @@ daemon-reload and enable dotdir-extensions.timer with --now. The importer
 checks the signed index and all three package hashes before importing.
 Published versions are immutable. Use a new version for corrections.
 Inspect journalctl -u dotdir-extensions for failures. No SSH key is stored in CI.
+
+## Aggregate update counts
+
+The unlisted [statistics page](https://dotdir.dev/stats/) is public. Do not put
+private information there. It counts successful stable-feed GETs (200 or 304)
+with the existing exact DotDir user agent. The six-hour total approximates
+activity, not unique installations. The header is spoofable, frequent restarts
+and manual checks inflate totals, and GitHub fallback traffic is absent.
+
+Caddy 2.6 skips unrelated requests and deletes request and response metadata
+before writing the counter log. Only redacted events (including precise time,
+status, size and duration) remain in a size-limited RAM log under
+`/run/dotdir-counts`. It rotates at 1 MiB with one previous file. No client
+identifiers are collected by the counter. SQLite keeps seven days of minute
+totals, the initial coverage time and log offsets. A reboot before aggregation
+or prolonged downtime can lose counts. No data exists before deployment.
+The static page has no analytics script, is excluded from indexing and shows
+its refresh time. Counter failures cannot interrupt update downloads.
+
+Install the counter on the Ubuntu host before reloading the Caddyfile. Back up
+the live Caddyfile and compare it with the repository first. Run as root from
+the repository root.
+
+```sh
+install -m644 ops/dotdir-stats.conf /etc/tmpfiles.d/
+systemd-tmpfiles --create /etc/tmpfiles.d/dotdir-stats.conf
+install -m644 ops/stats.py /usr/local/lib/dotdir-stats.py
+install -m644 ops/dotdir-stats.{service,timer} /etc/systemd/system/
+systemctl daemon-reload
+systemctl start dotdir-stats.service
+systemctl enable --now dotdir-stats.timer
+install -m644 ops/Caddyfile /etc/caddy/Caddyfile
+runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile
+systemctl reload caddy
+```
+
+Check the page, the signed feed and the timer. When upgrading Caddy, verify
+the skip directive and redaction with `ops/check-stats.sh` before reloading. To roll back,
+restore and reload the previous Caddyfile and disable the timer.

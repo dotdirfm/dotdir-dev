@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh DotDir update counts every minute
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

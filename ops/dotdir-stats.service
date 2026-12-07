@@ -1,0 +1,17 @@
+[Unit]
+Description=Aggregate DotDir update checks and render the public counts
+
+[Service]
+Type=oneshot
+User=caddy
+Group=caddy
+StateDirectory=dotdir-stats
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/local/lib/dotdir-stats.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+MemoryMax=64M

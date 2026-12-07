@@ -4,6 +4,15 @@ www.dotdir.dev {
 dotdir.dev {
 	root * /srv/dotdir/current
 	encode gzip
+	redir /stats /stats/ 308
+	handle /stats/ {
+		root * /var/lib/dotdir-stats/public
+		header X-Robots-Tag "noindex, nofollow, noarchive"
+		header Cache-Control "no-store"
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+		rewrite * /index.html
+		file_server
+	}
 	file_server
 }
 extensions.dotdir.dev {
@@ -38,6 +47,31 @@ extensions.dotdir.dev {
 	}
 }
 downloads.dotdir.dev {
+	# Caddy 2.6 calls this directive skip_log. Keep delivery independent
+	# of the counter and discard request metadata before writing anything.
+	@other {
+		not {
+			method GET
+			path /updates/stable.json
+			header User-Agent DotDir
+		}
+	}
+	skip_log @other
+	log {
+		output file /run/dotdir-counts/checks.log {
+			roll_size 1MiB
+			roll_keep 1
+			roll_uncompressed
+		}
+		format filter {
+			wrap json
+			fields {
+				request delete
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
 	root * /srv/dotdir/downloads
 	header X-Content-Type-Options nosniff
 	file_server
