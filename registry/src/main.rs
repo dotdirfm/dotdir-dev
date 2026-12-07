@@ -7,23 +7,49 @@ use axum::{
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
+mod downloads;
+const DB: &str = "/var/lib/dotdir/registry.sqlite";
 type Error = StatusCode;
-fn entries() -> Result<Vec<Value>, Error> {
-    let db = rusqlite::Connection::open_with_flags(
-        "/var/lib/dotdir/registry.sqlite",
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+fn reader() -> Result<rusqlite::Connection, Error> {
+    rusqlite::Connection::open_with_flags(DB, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|_| Error::SERVICE_UNAVAILABLE)
+}
+
+async fn totals() -> Result<Json<std::collections::BTreeMap<String, u64>>, Error> {
+    let db = reader()?;
     let mut stmt = db
-        .prepare("SELECT metadata FROM packages ORDER BY name,major DESC,minor DESC,patch DESC")
+        .prepare(
+            "SELECT DISTINCT name, coalesce(total, 0)
+        FROM packages LEFT JOIN downloads USING(name)",
+        )
+        .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok((format!("dotdirfm.{}", r.get::<_, String>(0)?), r.get(1)?))
+        })
+        .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+    rows.collect::<rusqlite::Result<_>>()
+        .map(Json)
+        .map_err(|_| Error::SERVICE_UNAVAILABLE)
+}
+
+fn entries() -> Result<Vec<Value>, Error> {
+    let db = reader()?;
+    let mut stmt = db
+        .prepare(
+            "SELECT metadata, coalesce(total, 0)
+                  FROM packages LEFT JOIN downloads USING(name)
+                  ORDER BY name, major DESC, minor DESC, patch DESC",
+        )
         .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
     let mut result: Vec<Value> = vec![];
     let rows = stmt
-        .query_map([], |r| r.get::<_, String>(0))
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, u64>(1)?)))
         .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
     for row in rows {
-        let v: Value = serde_json::from_str(&row.map_err(|_| Error::SERVICE_UNAVAILABLE)?)
-            .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+        let (raw, count) = row.map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+        let mut v: Value = serde_json::from_str(&raw).map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+        v["downloadCount"] = json!(count);
         result.push(v)
     }
     Ok(result)
@@ -66,6 +92,16 @@ fn page(mut items: Vec<Value>, q: &HashMap<String, String>) -> Value {
                 .contains(&query)
     });
     let n = |key: &str, default: usize| q.get(key).and_then(|s| s.parse().ok()).unwrap_or(default);
+    if q.get("sortBy").is_some_and(|s| s == "downloadCount") {
+        items.sort_by_key(|v| std::cmp::Reverse(v["downloadCount"].as_u64().unwrap_or(0)));
+    }
+    if q.get("includeDownloadCounts").is_some_and(|s| s == "false") {
+        for v in &mut items {
+            if let Some(obj) = v.as_object_mut() {
+                obj.remove("downloadCount");
+            }
+        }
+    }
     let offset = n("offset", 0);
     json!({"totalSize":items.len(),"offset":offset,"extensions":items.into_iter().skip(offset).take(n("size",20).min(100)).collect::<Vec<_>>()})
 }
@@ -160,7 +196,9 @@ fn html(items: Vec<Value>, detail: bool) -> Html<String> {
             .map(Vec::as_slice)
             .unwrap_or(std::slice::from_ref(&v));
         let downloads=variants.iter().map(|item|format!(r#"<div class="actions"><a class="download" href="{}" download>Download .dotdirext · {} · {} ↓</a><a href="{}">SHA-256</a></div>"#,download_url(&item["files"]["download"]),escape(platform(item)),s(&item["version"]),s(&item["files"]["sha256"]))).collect::<String>();
-        body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {}</span></div>
+        let count = v["downloadCount"].as_u64().unwrap_or(0);
+        let unit = if count == 1 { "download" } else { "downloads" };
+        body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {} · {count} {unit}</span></div>
         <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>{downloads}</div></article>"#,s(&v["version"]),escape(&id(&v))));
     }
     Html(
@@ -185,7 +223,11 @@ fn catalog_escapes_metadata_and_links_to_the_package() {
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    downloads::init(&rusqlite::Connection::open(DB).expect("open registry"))
+        .expect("initialize counts");
     let app = Router::new()
+        .route("/api/files/{*path}", get(downloads::package))
+        .route("/api/-/downloads", get(totals))
         .route(
             "/",
             get(|| async { entries().map(|items| html(select(items, None, false), false)) }),
@@ -251,4 +293,26 @@ fn compatible_versions_and_downloads() {
         4
     );
     assert_eq!(select(entries(), Some("linux-x64"), true).len(), 2);
+}
+
+#[test]
+fn counts_sort_before_pagination_and_can_be_omitted_for_static_builds() {
+    let items = vec![
+        json!({"name":"one","downloadCount":0}),
+        json!({"name":"two","downloadCount":4}),
+    ];
+    let result = page(
+        items.clone(),
+        &HashMap::from([
+            ("sortBy".into(), "downloadCount".into()),
+            ("size".into(), "1".into()),
+        ]),
+    );
+    assert_eq!(result["extensions"][0]["name"], "two");
+    assert_eq!(result["extensions"][0]["downloadCount"], 4);
+    let stable = page(
+        items,
+        &HashMap::from([("includeDownloadCounts".into(), "false".into())]),
+    );
+    assert!(stable["extensions"][0].get("downloadCount").is_none());
 }

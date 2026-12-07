@@ -4,7 +4,7 @@ cd /srv/dotdir/framework
 export PATH=/opt/node-v24.18.0-linux-x64/bin:$PATH ASTRO_TELEMETRY_DISABLED=1
 mkdir -p input
 ln -sfn ../../site input/site
-curl -fsS --max-time 25 https://extensions.dotdir.dev/api/-/search >input/catalog.json
+curl -fsS --max-time 25 'https://extensions.dotdir.dev/api/-/search?size=100&includeDownloadCounts=false' >input/catalog.json
 key=$(cat input/catalog.json input/site/{docs/,}revision.txt input/site/index.html package-lock.json src/pages/*.astro src/*.astro src/style.css astro.config.mjs | sha256sum)
 [ "$key" != "$(cat ../current/build-id 2>/dev/null)" ] || exit 0
 rm -rf public

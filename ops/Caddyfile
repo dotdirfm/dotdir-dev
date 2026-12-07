@@ -4,6 +4,11 @@ www.dotdir.dev {
 dotdir.dev {
 	root * /srv/dotdir/current
 	encode gzip
+	handle /api/extension-downloads {
+		header Cache-Control "public, max-age=60"
+		rewrite * /api/-/downloads
+		reverse_proxy 127.0.0.1:8317
+	}
 	redir /stats /stats/ 308
 	handle /stats/ {
 		root * /var/lib/dotdir-stats/public
@@ -23,23 +28,39 @@ extensions.dotdir.dev {
 		root * /srv/dotdir/current
 		file_server
 	}
-	handle_path /api/files/* {
+	handle /api/files/* {
 		route {
+			@archive path *.dotdirext *.vsix
+			reverse_proxy @archive 127.0.0.1:8317
+			uri strip_prefix /api/files
 			root * /srv/dotdir/packages
-			@package path *.dotdirext
-			header @package Content-Disposition "attachment"
-			header @package Content-Type application/vnd.dotdir.extension
-			@compat {
-				path_regexp compat ^(.+)[.]vsix$
-				not file
-			}
-			rewrite @compat {re.compat.1}.dotdirext
-			@legacy {
-				path_regexp legacy ^(.+)[.]dotdirext$
-				not file
-			}
-			rewrite @legacy {re.legacy.1}.vsix
 			file_server
+		}
+	}
+	# Keep immutable packages available during registry restarts.
+	handle_errors {
+		@offline expression `{http.error.status_code} == 502 && path('/api/files/*')`
+		handle @offline {
+			route {
+				uri strip_prefix /api/files
+				root * /srv/dotdir/packages
+				@package path *.dotdirext
+				header @package Content-Disposition "attachment"
+				header @package Content-Type application/vnd.dotdir.extension
+				@compat {
+					path_regexp compat ^(.+)[.]vsix$
+					not file
+				}
+				rewrite @compat {re.compat.1}.dotdirext
+				@legacy {
+					path_regexp legacy ^(.+)[.]dotdirext$
+					not file
+				}
+				rewrite @legacy {re.legacy.1}.vsix
+				file_server {
+					status 200
+				}
+			}
 		}
 	}
 	handle {

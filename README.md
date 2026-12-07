@@ -24,11 +24,35 @@ On Ubuntu install git and python3-markdown-it. Install ops/manual.py under /usr/
 
 ## Extension registry
 
-[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. Caddy serves immutable files. SQLite holds package metadata. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable DotDir packages in the dotdirfm namespace are accepted. Native extensions publish automatically. Manual imports require SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
+[Browse extensions](https://extensions.dotdir.dev/). The Rust service listens on loopback. The registry streams extension packages. Caddy serves other immutable files and falls back to static packages during a registry restart. SQLite holds package metadata and download totals. The Open VSX subset implements search, version queries and platform-specific release lookup. Only reviewed stable DotDir packages in the dotdirfm namespace are accepted. Native extensions publish automatically. Manual imports require SSH. Review code and redistribution rights before importing. There is no public upload endpoint.
 
 With markdown-it-py installed, run `ops/deploy-registry.sh` locally to update the existing server after reviewing changes. It tests and builds as dotdeploy, replaces the binary and checks service health. Changes to ops/Caddyfile require separate validation and reload. CI checks the registry but has no administrative credentials.
 
 Publish one `.dotdirext` package per platform with the same version and a distinct `Identity TargetPlatform` (for example `darwin-arm64`, `linux-x64`, or `win32-x64`). Omit the attribute for universal builds. Existing universal URLs remain valid. The catalog tries the Caddy `.dotdirext` alias and the signed GitHub release download, then falls back to the original registry URL while the server is transitioning. Search accepts `targetPlatform` and returns the newest compatible version, preferring an exact build on ties. The platform-specific detail endpoint returns only the requested build.
+
+### Download counts
+
+F11 and the registry detail pages use `downloadCount` across all versions and
+platforms. The website reads `/api/extension-downloads` on page load, cached
+for one minute. Its build requests `includeDownloadCounts=false` so downloads
+alone never trigger an Astro rebuild.
+
+A count records a package response streamed by the registry, including updates,
+repeat requests and initial byte ranges. Both filename aliases count. HEAD,
+later ranges, failed requests, checksums and metadata are excluded. The server
+cannot confirm installation or distinguish users. Direct GitHub downloads,
+offline fallback responses and downloads before rollout are absent. The
+counter stores only the extension name and total in the backed-up registry
+database. A failed counter write does not interrupt delivery.
+
+For rollout, back up the binary, Caddyfile, builder and SQLite database. Install
+the updated `ops/build-site.sh` in `/usr/local/lib` and deploy the registry first.
+Check `http://127.0.0.1:8317/api/-/downloads`, validate the new Caddyfile before
+reloading, then publish the website. Verify both package aliases against
+`sha256.txt`. Each full verification GET counts. To roll back, restore Caddy
+routing before reverting the binary. The extra SQLite table can stay in place.
+
+### Manual theme publication
 
 To publish a new Midnight version, bump midnight/package.json and run:
 

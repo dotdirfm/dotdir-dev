@@ -55,7 +55,20 @@ const catalogLinks = market ? await Promise.all(catalog.extensions.map(async e =
 </div> : <div class="sl-markdown-content">
 <div aria-hidden="true" class="plate strip" data-page={path}><div class={'drawing '+art}></div></div>
 {market ? <><p>Open a downloaded <code>.dotdirext</code> file to confirm installation in DotDir, or open Extensions with F11 and select .dir to install from the catalog. On Linux, an integrated AppImage or file association is needed for double-clicking. You can also use <strong>Install from File…</strong> in DotDir.</p>
-{catalogLinks.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}</small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · {e.buildLinks.filter(build => build.url).map(build => <a href={build.url} download>Download {build.url.endsWith('.dotdirext') ? '.dotdirext' : '.vsix'} · {build.targetPlatform} · {build.version}</a>)}</section>)}</> : <Fragment set:html={body}/>}
+{catalogLinks.map(e=><section><h2>{e.displayName}</h2><small>{e.namespace} · {e.version}<span data-downloads={e.namespace+"."+e.name} title="Registry downloads across all versions and platforms, including updates"></span></small><p>{e.description}</p><a href={'https://extensions.dotdir.dev/extension/'+e.namespace+'/'+e.name}>Package details</a> · {e.buildLinks.filter(build => build.url).map(build => <a href={build.url} download>Download {build.url.endsWith('.dotdirext') ? '.dotdirext' : '.vsix'} · {build.targetPlatform} · {build.version}</a>)}</section>)}</> : <Fragment set:html={body}/>}
 </div>}
+<script>
+ const labels = document.querySelectorAll<HTMLElement>('[data-downloads]')
+ if (labels.length) {
+   fetch('/api/extension-downloads').then(response => response.ok ? response.json() : {})
+     .then(counts => {
+       for (const label of labels) {
+         const n = counts[label.dataset.downloads!]
+         if (Number.isSafeInteger(n) && n >= 0)
+           label.textContent = ' · ' + n.toLocaleString() + (n === 1 ? ' download' : ' downloads')
+       }
+     }).catch(() => {}) // The static catalog remains usable when the registry is offline.
+ }
+</script>
 <Analytics />
 </Page>

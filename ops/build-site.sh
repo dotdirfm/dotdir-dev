@@ -7,7 +7,7 @@ site=/srv/dotdir/site
 rev=$(cat "$site/revision.txt")
 [[ $rev =~ ^[0-9a-f]{40}$ ]]
 git -c safe.directory=/srv/dotdir/checkout.git -C /srv/dotdir/checkout.git archive "$rev" framework > source.tar
-curl -fsS --max-time 25 'https://extensions.dotdir.dev/api/-/search?size=100' > catalog.json
+curl -fsS --max-time 25 'https://extensions.dotdir.dev/api/-/search?size=100&includeDownloadCounts=false' > catalog.json
 key=$(cat source.tar catalog.json "$site"/{docs/,}revision.txt "$site/index.html" | sha256sum)
 [ "$key" != "$(cat /srv/dotdir/current/build-id 2>/dev/null)" ] || exit 0
 rm -rf src input public dist .astro
