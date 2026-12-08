@@ -153,3 +153,11 @@ systemctl reload caddy
 Check the page, the signed feed and the timer. When upgrading Caddy, verify
 the skip directive and redaction with `ops/check-stats.sh` before reloading. To roll back,
 restore and reload the previous Caddyfile and disable the timer.
+
+### Adapter discovery
+
+`GET /api/-/capabilities` lists supported download formats, checksum algorithms
+and available adapter versions by platform. An empty adapters array means
+none are published. Clients can also use ordinary package lookup on older
+mirrors. Discovery provides hints only. Verify package signatures, local
+policy and service compatibility independently before execution.

@@ -15,6 +15,42 @@ fn reader() -> Result<rusqlite::Connection, Error> {
         .map_err(|_| Error::SERVICE_UNAVAILABLE)
 }
 
+fn capabilities(items: Vec<Value>) -> Value {
+    let adapters: Vec<_> = items
+        .into_iter()
+        .filter(|v| {
+            v["extensionAdapters"]
+                .as_array()
+                .is_some_and(|a| !a.is_empty())
+        })
+        .map(|v| {
+            json!({"id":id(&v),"version":v["version"],"targetPlatform":platform(&v),
+            "extensionAdapters":v["extensionAdapters"]})
+        })
+        .collect();
+    json!({"version":1,"packages":["dotdirext","vsix"],"checksums":["sha256"],"adapters":adapters})
+}
+
+async fn registry_capabilities() -> Result<Json<Value>, Error> {
+    Ok(Json(capabilities(entries()?)))
+}
+
+#[test]
+fn advertise_only_available_adapters() {
+    let theme = json!({"name":"midnight","namespace":"dotdirfm"});
+    assert_eq!(capabilities(vec![theme.clone()])["adapters"], json!([]));
+    let adapter = json!({"name":"vscode-adapter","namespace":"dotdirfm","version":"1.0.0",
+        "extensionAdapters":[{"format":"vsix","runtime":"node","protocols":[1]}]});
+    let result = capabilities(vec![theme, adapter]);
+    assert_eq!(result["adapters"].as_array().unwrap().len(), 1);
+    assert_eq!(result["adapters"][0]["id"], "dotdirfm.vscode-adapter");
+    assert_eq!(result["adapters"][0]["targetPlatform"], "universal");
+    assert_eq!(
+        result["adapters"][0]["extensionAdapters"][0]["protocols"],
+        json!([1])
+    );
+}
+
 async fn totals() -> Result<Json<std::collections::BTreeMap<String, u64>>, Error> {
     let db = reader()?;
     let mut stmt = db
@@ -227,6 +263,7 @@ async fn main() {
         .expect("initialize counts");
     let app = Router::new()
         .route("/api/files/{*path}", get(downloads::package))
+        .route("/api/-/capabilities", get(registry_capabilities))
         .route("/api/-/downloads", get(totals))
         .route(
             "/",

@@ -14,6 +14,7 @@ API = "https://api.github.com/repos/dotdirfm/dotdir/releases?per_page=100"
 ROOT = Path("/srv/dotdir/packages")
 DB = Path("/var/lib/dotdir/registry.sqlite")
 KEY = Path("/usr/local/lib/update-public.pem")
+TAG = re.compile(r"extension-([a-z0-9][a-z0-9_-]{0,127})-v([0-9]+\.[0-9]+\.[0-9]+)")
 TARGETS = ("darwin-arm64", "linux-x64", "win32-x64")
 
 
@@ -26,7 +27,7 @@ def fetch(url, limit):
 
 
 def packages(tag, data):
-    match = re.fullmatch(r"extension-([a-z0-9_]+)-v([0-9]+\.[0-9]+\.[0-9]+)", tag)
+    match = TAG.fullmatch(tag)
     if not match:
         raise ValueError("Invalid extension tag")
     name, version = match.groups()
@@ -77,7 +78,7 @@ def main():
     failed = []
     for release in json.loads(fetch(API, 16 << 20)):
         tag = release["tag_name"]
-        if release["draft"] or release["prerelease"] or not re.fullmatch(r"extension-[a-z0-9_]+-v\d+\.\d+\.\d+", tag):
+        if release["draft"] or release["prerelease"] or not TAG.fullmatch(tag):
             continue
         try:
             sync(tag, state/tag)
