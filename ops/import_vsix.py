@@ -44,8 +44,33 @@ def publish(path, db_path, root):
             raise ValueError("Duplicate entries or oversized archive")
         if any(".." in Path(n).parts or n.startswith("/") or "\\" in n for n in names):
             raise ValueError("Invalid archive path")
-        manifest = z.read("extension/package.json")
-        m = json.loads(manifest)
+        if "extension/package.json" in names:
+            manifest = z.read("extension/package.json")
+            m = json.loads(manifest)
+            if "extension/extension.yaml" in names and not m.get("dotdirManifestSha256"):
+                raise ValueError("Ambiguous extension manifests")
+        else:
+            import yaml
+            info = z.getinfo("extension/extension.yaml")
+            if info.file_size > 256 * 1024:
+                raise ValueError("Oversized extension manifest")
+            declaration = yaml.safe_load(z.read(info))
+            if declaration.get("format") != 1 or declaration.get("api_version") != 1:
+                raise ValueError("Unsupported DotDir manifest")
+            publisher, name = declaration["id"].split(".", 1)
+            # The registry exposes a JSON discovery endpoint for all package types.
+            # The original archive and its signed YAML bytes remain untouched.
+            m = dict(publisher=publisher, name=name, version=declaration["version"],
+                     displayName=declaration["name"], description=declaration.get("description") or "",
+                     contributes=declaration.get("contributes", {}),
+                     dotdirDependencies=declaration.get("dependencies", {}))
+            if "native" in declaration:
+                m["dotdirNative"] = declaration["native"]
+            if "adapter" in declaration:
+                m["dotdirAdapter"] = declaration["adapter"]
+            if declaration.get("runtime") == "quickjs":
+                m["dotdirQuickJs"] = declaration["main"]
+            manifest = json.dumps(m).encode()
         name, version = m["name"], m["version"]
         if (
             m["publisher"] != "dotdirfm"

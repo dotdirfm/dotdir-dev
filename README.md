@@ -161,3 +161,5 @@ and available adapter versions by platform. An empty adapters array means
 none are published. Clients can also use ordinary package lookup on older
 mirrors. Discovery provides hints only. Verify package signatures, local
 policy and service compatibility independently before execution.
+
+The registry importer needs PyYAML (Debian package `python3-yaml`) for YAML-only DotDir packages. Install it before updating the importer. Legacy VSIX packages remain supported.
