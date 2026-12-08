@@ -65,9 +65,27 @@ async fn totals() -> Result<Json<std::collections::BTreeMap<String, u64>>, Error
             Ok((format!("dotdirfm.{}", r.get::<_, String>(0)?), r.get(1)?))
         })
         .map_err(|_| Error::SERVICE_UNAVAILABLE)?;
-    rows.collect::<rusqlite::Result<_>>()
-        .map(Json)
-        .map_err(|_| Error::SERVICE_UNAVAILABLE)
+    rows.filter(|row| {
+        row.as_ref().is_err()
+            || row
+                .as_ref()
+                .is_ok_and(|(id, _)| listed(id.trim_start_matches("dotdirfm.")))
+    })
+    .collect::<rusqlite::Result<_>>()
+    .map(Json)
+    .map_err(|_| Error::SERVICE_UNAVAILABLE)
+}
+
+// Keep immutable downloads and their counters intact for older clients.
+fn listed(name: &str) -> bool {
+    !name.eq_ignore_ascii_case("midnight")
+}
+
+#[test]
+fn bundled_theme_is_unlisted() {
+    assert!(!listed("Midnight"));
+    assert!(listed("midnight-blue"));
+    assert!(listed("textmate"));
 }
 
 fn entries() -> Result<Vec<Value>, Error> {
@@ -86,6 +104,9 @@ fn entries() -> Result<Vec<Value>, Error> {
     for row in rows {
         let (raw, count) = row.map_err(|_| Error::SERVICE_UNAVAILABLE)?;
         let mut v: Value = serde_json::from_str(&raw).map_err(|_| Error::SERVICE_UNAVAILABLE)?;
+        if !listed(v["name"].as_str().unwrap_or_default()) {
+            continue;
+        }
         v["downloadCount"] = json!(count);
         result.push(v)
     }
@@ -201,33 +222,18 @@ fn html(items: Vec<Value>, detail: bool) -> Html<String> {
         let name = s(&v["displayName"]);
         let path = format!("/extension/dotdirfm/{}", s(&v["name"]));
         let summary = s(&v["description"]);
-        let midnight = id(&v) == "dotdirfm.midnight";
+
         if detail {
             title = name.clone();
             description = summary.clone();
             canonical = format!("https://extensions.dotdir.dev{path}");
         }
-        let kind = if midnight { "Color theme" } else { "Extension" };
-        let preview = if midnight {
-            r#"<a href="https://dotdir.dev/dotdir.png"><img width="2400" height="1602" style="height:auto" src="https://dotdir.dev/dotdir.png" alt="Open full-size preview of DotDir Midnight with Material file icons"></a>"#
-        } else {
-            ""
-        };
-        let heading = if detail && midnight {
-            "Using Midnight".to_string()
-        } else if detail {
+        let heading = if detail {
             "Package".to_string()
         } else {
             format!(r#"<a href="{path}">{name} ↗</a>"#)
         };
-        let copy = if detail && midnight {
-            r#"After installing, open <strong>Installed</strong>, select DotDir Midnight and choose <strong>Use Color Theme</strong>. The screenshot also uses <a href="https://github.com/material-extensions/vscode-material-icon-theme">Material Icon Theme</a>, available separately."#
-        } else if detail {
-            ""
-        } else {
-            &summary
-        };
-        let class = if midnight { "preview" } else { "plain" };
+        let copy = if detail { "" } else { &summary };
         let variants = v["platformDownloads"]
             .as_array()
             .map(Vec::as_slice)
@@ -235,8 +241,8 @@ fn html(items: Vec<Value>, detail: bool) -> Html<String> {
         let downloads=variants.iter().map(|item|format!(r#"<div class="actions"><a class="download" href="{}" download>Download .dotdirext · {} · {} ↓</a><a href="{}">SHA-256</a></div>"#,download_url(&item["files"]["download"]),escape(platform(item)),s(&item["version"]),s(&item["files"]["sha256"]))).collect::<String>();
         let count = v["downloadCount"].as_u64().unwrap_or(0);
         let unit = if count == 1 { "download" } else { "downloads" };
-        body.push_str(&format!(r#"<div class="plate"><span>{kind}</span><span>Version {} · {count} {unit}</span></div>
-        <article class="{class}">{preview}<div><h2>{heading}</h2><p>{copy}</p><code>{}</code>{downloads}</div></article>"#,s(&v["version"]),escape(&id(&v))));
+        body.push_str(&format!(r#"<div class="plate"><span>Extension</span><span>Version {} · {count} {unit}</span></div>
+        <article class="plain"><div><h2>{heading}</h2><p>{copy}</p><code>{}</code>{downloads}</div></article>"#,s(&v["version"]),escape(&id(&v))));
     }
     Html(
         include_str!("catalog.html")
@@ -274,7 +280,13 @@ async fn main() {
         .route(
             "/extension/{ns}/{name}",
             get(|Path((ns, name)): Path<(String, String)>| async move {
-                lookup(&ns, &name, "latest", None).map(|v| html(vec![v], true))
+                use axum::response::IntoResponse;
+                if ns == "dotdirfm" && !listed(&name) {
+                    return Ok(
+                        axum::response::Redirect::permanent("https://dotdir.dev/").into_response()
+                    );
+                }
+                lookup(&ns, &name, "latest", None).map(|v| html(vec![v], true).into_response())
             }),
         )
         .route("/api/-/search", get(search))
