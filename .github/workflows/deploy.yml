@@ -38,7 +38,7 @@ jobs:
             if [ "$(curl -fsS https://dotdir.dev/revision.txt)" = "$GITHUB_SHA" ]; then
               curl -fsS https://dotdir.dev/ | grep -q downloads.dotdir.dev
               curl -fsS https://downloads.dotdir.dev/ | grep -q SHA256SUMS
-              curl -fsS https://extensions.dotdir.dev/api/-/search | grep -q midnight
+              curl -fsS https://extensions.dotdir.dev/api/-/search | grep -q textmate
               curl -fsS https://dotdir.dev/docs/ -o /tmp/manual && grep -q 'id="keyboard"' /tmp/manual
               curl -fsS https://dotdir.dev/features/git/ -o /dev/null
               exit 0

@@ -52,15 +52,10 @@ reloading, then publish the website. Verify both package aliases against
 `sha256.txt`. Each full verification GET counts. To roll back, restore Caddy
 routing before reverting the binary. The extra SQLite table can stay in place.
 
-### Manual theme publication
+### Retired packages
 
-To publish a new Midnight version, bump midnight/package.json and run:
-
-```sh
-python3 ops/theme.py
-scp -i ~/.ssh/dotdir_server midnight.dotdirext dotdeploy@185.245.107.17:
-ssh -i ~/.ssh/dotdir_server dotdeploy@185.245.107.17 'python3 /usr/local/lib/import_vsix.py midnight.dotdirext'
-```
+Midnight ships with DotDir. Keep its original packages and checksums available
+for existing links. The registry omits it from discovery and redirects its old page.
 
 ## Recovery
 
