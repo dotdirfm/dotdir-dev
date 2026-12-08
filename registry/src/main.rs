@@ -8,6 +8,7 @@ use axum::{
 use serde_json::{Value, json};
 use std::collections::HashMap;
 mod downloads;
+mod recommendations;
 const DB: &str = "/var/lib/dotdir/registry.sqlite";
 type Error = StatusCode;
 fn reader() -> Result<rusqlite::Connection, Error> {
@@ -264,6 +265,7 @@ async fn main() {
     let app = Router::new()
         .route("/api/files/{*path}", get(downloads::package))
         .route("/api/-/capabilities", get(registry_capabilities))
+        .route("/api/-/recommendations", get(recommendations::index))
         .route("/api/-/downloads", get(totals))
         .route(
             "/",

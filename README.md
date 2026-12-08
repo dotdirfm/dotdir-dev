@@ -163,3 +163,14 @@ mirrors. Discovery provides hints only. Verify package signatures, local
 policy and service compatibility independently before execution.
 
 The registry importer needs PyYAML (Debian package `python3-yaml`) for YAML-only DotDir packages. Install it before updating the importer. Legacy VSIX packages remain supported.
+
+### File support recommendations
+
+`GET /api/-/recommendations?targetPlatform=linux-x64` returns version 1 of
+the public matching index. It reads the newest compatible installed manifests.
+Clients match files locally and request the same index regardless of what is
+open. Language grammars, projections, viewers and archive suffixes contribute
+automatically. Packages may also declare `contributes.fileRecommendations`,
+an array of objects with a `kind` (highlight, language, formatter, viewer or
+archive) and any of `language`, `extensions`, `filenames` or `mimetypes`.
+These hints grant no permissions and do not install or activate providers.
