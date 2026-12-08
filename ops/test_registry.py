@@ -6,6 +6,23 @@ from theme import build
 
 
 class Registry(unittest.TestCase):
+    def test_yaml_only_package(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "example.dotdirext"
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("extension/extension.yaml", "format: 1\napi_version: 1\nid: dotdirfm.example\nname: Example\nversion: 1.0.0\nruntime: declarative\n")
+                z.writestr("extension.vsixmanifest", '<PackageManifest><Metadata><Identity Publisher="dotdirfm" Id="example" Version="1.0.0"/></Metadata></PackageManifest>')
+            publish(archive, root / "db", root / "packages")
+            dest = root / "packages/example/1.0.0"
+            self.assertEqual(json.loads((dest / "package.json").read_bytes())["displayName"], "Example")
+            self.assertEqual((dest / "example.dotdirext").read_bytes(), archive.read_bytes())
+            with zipfile.ZipFile(archive, "a") as z:
+                z.writestr("extension/package.json", "{}")
+            with self.assertRaises(ValueError):
+                publish(archive, root / "db", root / "packages")
+
     def test_adapter_metadata(self):
         import zipfile
         with tempfile.TemporaryDirectory() as tmp:
