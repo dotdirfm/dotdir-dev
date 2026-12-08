@@ -94,6 +94,12 @@ def publish(path, db_path, root):
         description=m.get("description", ""),
         files={k: base + v for k, v in files.items()},
     )
+    # Discovery metadata only. Clients must verify the signature and protocol.
+    if name == "vscode-adapter" and "dotdirAdapter" in m:
+        entry["extensionAdapters"] = [
+            {key: adapter[key] for key in ("format", "runtime", "protocols")}
+            for adapter in m["contributes"]["extensionAdapters"]
+        ]
     dest = root / relative
     dest.parent.mkdir(parents=True, exist_ok=True)
     with (

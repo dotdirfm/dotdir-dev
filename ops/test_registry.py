@@ -6,6 +6,23 @@ from theme import build
 
 
 class Registry(unittest.TestCase):
+    def test_adapter_metadata(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "adapter.dotdirext"
+            adapter = dict(format="vsix", runtime="node", protocols=[1])
+            manifest = dict(publisher="dotdirfm", name="vscode-adapter", version="1.0.0",
+                            dotdirAdapter={}, contributes=dict(extensionAdapters=[dict(adapter, main="adapter.mjs")]))
+            with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("extension/package.json", json.dumps(manifest))
+                z.writestr("extension.vsixmanifest", '<PackageManifest><Metadata><Identity Publisher="dotdirfm" Id="vscode-adapter" Version="1.0.0"/></Metadata></PackageManifest>')
+            db = root / "registry.sqlite"
+            publish(archive, db, root / "packages")
+            with closing(sqlite3.connect(db)) as conn:
+                entry = json.loads(conn.execute("select metadata from packages").fetchone()[0])
+            self.assertEqual(entry["extensionAdapters"], [adapter])
+
     def test_publish(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

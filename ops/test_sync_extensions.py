@@ -13,6 +13,14 @@ class RegistryIndex(unittest.TestCase):
             self.assertEqual({name for name, _, _ in results}, set(files))
             self.assertTrue(all(path.suffix == ".dotdirext" for _, path, _ in results))
 
+    def test_adapter_release(self):
+        tag = "extension-vscode-adapter-v1.0.0"
+        files = {f"dotdirfm.vscode-adapter-1.0.0-{t}.vsix": "abc" for t in mirror.TARGETS}
+        index = dict(format="dotdir.registry.v1", tag=tag, files=files)
+        self.assertEqual(len(mirror.packages(tag, json.dumps(index))), 3)
+        for name in ("../adapter", "-adapter", "adapter/other", "adapter..x"):
+            self.assertIsNone(mirror.TAG.fullmatch(f"extension-{name}-v1.0.0"))
+
     def test_requires_exact_release_and_platform_set(self):
         tag = "extension-font-v1.0.0"
         files = {f"dotdirfm.font-1.0.0-{t}.vsix":"abc" for t in mirror.TARGETS}
