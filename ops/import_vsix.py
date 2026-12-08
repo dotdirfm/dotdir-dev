@@ -64,6 +64,10 @@ def publish(path, db_path, root):
                      displayName=declaration["name"], description=declaration.get("description") or "",
                      contributes=declaration.get("contributes", {}),
                      dotdirDependencies=declaration.get("dependencies", {}))
+            if "extension/icon.png" in names:
+                if z.getinfo("extension/icon.png").file_size > 2 * 1024 * 1024:
+                    raise ValueError("Oversized extension icon")
+                m["icon"] = "icon.png"
             if "native" in declaration:
                 m["dotdirNative"] = declaration["native"]
             if "adapter" in declaration:

@@ -12,11 +12,14 @@ class Registry(unittest.TestCase):
             root = Path(tmp)
             archive = root / "example.dotdirext"
             with zipfile.ZipFile(archive, "w") as z:
+                z.writestr("extension/icon.png", b"icon fixture")
                 z.writestr("extension/extension.yaml", "format: 1\napi_version: 1\nid: dotdirfm.example\nname: Example\nversion: 1.0.0\nruntime: declarative\n")
                 z.writestr("extension.vsixmanifest", '<PackageManifest><Metadata><Identity Publisher="dotdirfm" Id="example" Version="1.0.0"/></Metadata></PackageManifest>')
             publish(archive, root / "db", root / "packages")
             dest = root / "packages/example/1.0.0"
             self.assertEqual(json.loads((dest / "package.json").read_bytes())["displayName"], "Example")
+            self.assertEqual((dest / "icon.png").read_bytes(), b"icon fixture")
+            self.assertEqual(json.loads((dest / "package.json").read_bytes())["icon"], "icon.png")
             self.assertEqual((dest / "example.dotdirext").read_bytes(), archive.read_bytes())
             with zipfile.ZipFile(archive, "a") as z:
                 z.writestr("extension/package.json", "{}")
